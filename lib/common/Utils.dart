@@ -388,7 +388,7 @@ class Utils {
                   "ingin menyampaikan keluhan sebagai berikut:\n\n";
 
               final url =
-                  "https://wa.me/628991904891?text=${Uri.encodeComponent(message)}";
+                  "https://wa.me/62895370543829?text=${Uri.encodeComponent(message)}";
 
               BrowserLauncher.openInApp(url);
             },
