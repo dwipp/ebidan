@@ -1,10 +1,14 @@
 import { onRequest } from "firebase-functions/v2/https";
 import { getMonthString, parseUK, safeIncrement } from "../helpers.js";
 import { db } from "../firebase.js";
+import { RECALC_SECRET, checkRecalcAuth } from "../recalc_auth.js";
 
 const REGION = "asia-southeast2";
 
-export const recalculateKunjunganStats = onRequest({ region: REGION }, async (req, res) => {
+export const recalculateKunjunganStats = onRequest(
+  { region: REGION, secrets: [RECALC_SECRET] },
+  async (req, res) => {
+  if (!checkRecalcAuth(req, res)) return;
   try {
     const snapshot = await db.collection("kunjungan").get();
     const statsByBidan = {};

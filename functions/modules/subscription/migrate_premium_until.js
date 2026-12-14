@@ -1,5 +1,6 @@
 import { onRequest } from "firebase-functions/v2/https";
 import { db } from "../firebase.js";
+import { RECALC_SECRET, checkRecalcAuth } from "../recalc_auth.js";
 
 const REGION = "asia-southeast2";
 
@@ -13,8 +14,9 @@ const toSafeDate = (v) => {
 };
 
 export const migratePremiumUntil = onRequest(
-  { region: REGION },
+  { region: REGION, secrets: [RECALC_SECRET] },
   async (req, res) => {
+    if (!checkRecalcAuth(req, res)) return;
     try {
       const snapshot = await db.collection("bidan").get();
       const batch = db.batch();

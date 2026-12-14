@@ -16,13 +16,20 @@ import 'package:path/path.dart';
 class Utils {
   // ====== DATE ======
 
-  /// Utility agar Timestamp/String bisa jadi DateTime
+  /// Utility agar DateTime/Timestamp/millis/String bisa jadi DateTime (null-aman)
   static DateTime? toDateTime(dynamic value) {
     if (value == null) return null;
+    if (value is DateTime) return value;
     if (value is Timestamp) return value.toDate();
+    if (value is int) return DateTime.fromMillisecondsSinceEpoch(value);
     if (value is String) return DateTime.tryParse(value);
     return null;
   }
+
+  /// Sama seperti [toDateTime], tapi beri fallback DateTime.now()
+  /// untuk field non-nullable — tidak pernah melempar exception.
+  static DateTime toDateTimeOrNow(dynamic value) =>
+      toDateTime(value) ?? DateTime.now();
 
   static String formattedDate(DateTime? date) {
     if (date == null) return "-";

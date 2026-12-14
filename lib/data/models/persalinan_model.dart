@@ -1,3 +1,4 @@
+import 'package:ebidan/common/Utils.dart';
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
 
@@ -83,7 +84,7 @@ class Persalinan {
   /// convert dari firestore ke model
   factory Persalinan.fromMap(Map<String, dynamic> map) {
     return Persalinan(
-      id: map['id'],
+      id: map['id'] ?? '',
       beratLahir: map['berat_lahir']?.toString(),
       cara: map['cara'],
       lingkarKepala: map['lingkar_kepala']?.toString(),
@@ -94,12 +95,8 @@ class Persalinan {
       statusIbu: map['status_ibu'],
       tempat: map['tempat'],
       umurKehamilan: map['umur_kehamilan']?.toString(),
-      tglPersalinan: map['tgl_persalinan'] is DateTime
-          ? map['tgl_persalinan']
-          : (map['tgl_persalinan']?.toDate()),
-      createdAt: map['created_at'] is DateTime
-          ? map['created_at']
-          : (map['created_at']?.toDate()),
+      tglPersalinan: Utils.toDateTime(map['tgl_persalinan']),
+      createdAt: Utils.toDateTime(map['created_at']),
     );
   }
 }

@@ -1,0 +1,423 @@
+<title>Checklist Prod ebidan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Checklist deploy ke production untuk aplikasi ebidan: persiapan sebelum rilis (upload key, APP_ENV, build AAB), rilis ke Play Store, deploy Cloud Functions dan Firestore rules ke project prod setelah adopsi versi baru, serta verifikasi pasca-deploy. Tiap langkah bisa dicentang dan tercatat di peramban.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+
+<style>
+/* Sistem visual sama dengan review-ebidan.html */
+:root {
+  --bg: #f4f6f4;
+  --surface: #ffffff;
+  --surface-2: #e9ede9;
+  --fg: #1c221f;
+  --muted: #5d6a63;
+  --line: #d6ddd6;
+  --accent: #0d6e58;
+  --accent-soft: #dcebe4;
+  --prod: #7a3b8f;
+  --prod-soft: #ece0f2;
+  --crit: #b3382e;
+  --crit-soft: #f7e3e0;
+  --warn: #a35a10;
+  --warn-soft: #f6e9d6;
+  --shadow: 0 1px 2px rgba(28,34,31,.05), 0 4px 14px rgba(28,34,31,.05);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #131815; --surface: #1b211d; --surface-2: #242c27;
+    --fg: #e7ece8; --muted: #9aa8a0; --line: #2e3732;
+    --accent: #4cc2a0; --accent-soft: #1d332b;
+    --prod: #c393d6; --prod-soft: #2e2338;
+    --crit: #e8847a; --crit-soft: #3a221f;
+    --warn: #e3a95e; --warn-soft: #362c1c;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 14px rgba(0,0,0,.25);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #131815; --surface: #1b211d; --surface-2: #242c27;
+  --fg: #e7ece8; --muted: #9aa8a0; --line: #2e3732;
+  --accent: #4cc2a0; --accent-soft: #1d332b;
+  --prod: #c393d6; --prod-soft: #2e2338;
+  --crit: #e8847a; --crit-soft: #3a221f;
+  --warn: #e3a95e; --warn-soft: #362c1c;
+  --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 14px rgba(0,0,0,.25);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: "Inter", system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.65;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 760px; margin: 0 auto; padding-block: 2.5rem 4rem; }
+
+.eyebrow {
+  font-family: "JetBrains Mono", monospace;
+  font-size: .72rem;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin: 0 0 .75rem;
+}
+h1 {
+  font-family: "Sora", sans-serif;
+  font-weight: 700;
+  font-size: clamp(1.7rem, 5vw, 2.3rem);
+  line-height: 1.15;
+  margin: 0 0 .9rem;
+  text-wrap: balance;
+}
+.lede { color: var(--muted); max-width: 62ch; margin: 0; }
+.masthead { border-bottom: 1px solid var(--line); padding-bottom: 1.75rem; margin-bottom: 1.5rem; }
+.meta-row { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1.25rem; }
+.meta-chip {
+  font-family: "JetBrains Mono", monospace;
+  font-size: .72rem;
+  color: var(--muted);
+  background: var(--surface-2);
+  border-radius: 6px;
+  padding: .3rem .6rem;
+  white-space: nowrap;
+}
+
+/* progress bar */
+.progress-box {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: .9rem 1.1rem;
+  margin-bottom: 2rem;
+  box-shadow: var(--shadow);
+}
+.progress-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: .82rem;
+  color: var(--muted);
+  margin-bottom: .5rem;
+}
+.progress-num {
+  font-family: "Sora", sans-serif;
+  font-weight: 600;
+  font-size: 1rem;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+}
+.progress-track { height: 8px; background: var(--surface-2); border-radius: 4px; overflow: hidden; }
+.progress-fill { height: 100%; width: 0%; background: var(--accent); border-radius: 4px; transition: width .25s ease; }
+
+/* fase */
+.phase { margin-bottom: 2.5rem; }
+.phase-head { display: flex; align-items: baseline; gap: .7rem; margin-bottom: 1rem; }
+.phase-head h2 { font-family: "Sora", sans-serif; font-weight: 600; font-size: 1.15rem; margin: 0; }
+.phase-badge {
+  font-family: "JetBrains Mono", monospace;
+  font-size: .62rem;
+  letter-spacing: .05em;
+  border-radius: 999px;
+  padding: .14rem .55rem;
+  white-space: nowrap;
+}
+.phase-badge.before { background: var(--crit-soft); color: var(--crit); }
+.phase-badge.release { background: var(--prod-soft); color: var(--prod); }
+.phase-badge.after { background: var(--accent-soft); color: var(--accent); }
+
+.c-item {
+  display: flex;
+  gap: .8rem;
+  align-items: flex-start;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: .9rem 1rem;
+  margin-bottom: .6rem;
+  box-shadow: var(--shadow);
+  transition: opacity .2s ease;
+}
+.c-item.done { opacity: .55; }
+.c-item.done .c-body { text-decoration: line-through; }
+.c-item input[type="checkbox"] {
+  appearance: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+  margin: .15rem 0 0;
+  border: 2px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  cursor: pointer;
+  display: grid;
+  place-content: center;
+}
+.c-item input[type="checkbox"]:checked { background: var(--accent); border-color: var(--accent); }
+.c-item input[type="checkbox"]:checked::after {
+  content: "";
+  width: .6rem;
+  height: .35rem;
+  border-left: 2px solid #fff;
+  border-bottom: 2px solid #fff;
+  transform: rotate(-45deg) translateY(-1px);
+}
+.c-item input[type="checkbox"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.c-label { font-family: "Sora", sans-serif; font-weight: 600; font-size: .88rem; display: block; }
+.c-body { font-size: .85rem; color: var(--muted); }
+.c-body code { font-family: "JetBrains Mono", monospace; font-size: .8em; background: var(--surface-2); border-radius: 5px; padding: .05em .3em; }
+.c-body pre {
+  background: var(--surface-2);
+  border-radius: 8px;
+  padding: .6rem .8rem;
+  overflow-x: auto;
+  font-family: "JetBrains Mono", monospace;
+  font-size: .74rem;
+  line-height: 1.5;
+  margin: .45rem 0 0;
+  white-space: pre;
+}
+.callout {
+  border-left: 3px solid var(--crit);
+  background: var(--crit-soft);
+  border-radius: 0 8px 8px 0;
+  padding: .7rem .9rem;
+  font-size: .85rem;
+  margin-bottom: 1.25rem;
+}
+.callout strong { color: var(--crit); font-family: "Sora", sans-serif; }
+
+footer {
+  margin-top: 3rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: .78rem;
+}
+.mono { font-family: "JetBrains Mono", monospace; font-size: .9em; }
+</style>
+
+<div class="wrap">
+
+<header class="masthead">
+  <p class="eyebrow">Deploy Production · ebidan</p>
+  <h1>Checklist Production</h1>
+  <p class="lede">Langkah membawa pekerjaan dari branch develop (sudah teruji di dev) ke pengguna Play Store — dan kapan Firestore rules produksi boleh diaktifkan. Centang tiap langkah; catatan tersimpan di peramban ini.</p>
+  <div class="meta-row">
+    <span class="meta-chip">dev: selesai &amp; terlindungi 14 Des 2026</span>
+    <span class="meta-chip">branch develop</span>
+    <span class="meta-chip">CI: deploy_playstore.yml (push master)</span>
+  </div>
+</header>
+
+<div class="progress-box">
+  <div class="progress-top">
+    <span>Kemajuan</span>
+    <span class="progress-num"><span id="done-count">0</span>/<span id="total-count">0</span></span>
+  </div>
+  <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+</div>
+
+<div class="callout">
+  <strong>Sudah diperbaiki 14 Des 2026:</strong> <code>build_release.sh</code> kini meneruskan <code>--dart-define=APP_ENV=prod</code>. Tanpa flag ini, AAB produksi justru terhubung ke project Firebase <em>dev</em> — karena <code>env.dart</code> default-nya dev. Jangan hapus flag ini dari skrip build.
+</div>
+
+<!-- ============ FASE 1 ============ -->
+<section class="phase">
+  <div class="phase-head">
+    <h2>Persiapan rilis</h2>
+    <span class="phase-badge before">SEBELUM BUILD</span>
+  </div>
+
+  <label class="c-item">
+    <input type="checkbox" data-key="p1-key">
+    <span class="c-body">
+      <span class="c-label">1 · Verifikasi upload key ke Play Console</span>
+      SHA-256 keystore yang dipakai <code>key.properties</code> harus sama dengan upload key di Play Console (Setup → App signing). Kalau beda, AAB ditolak saat upload.
+      <pre>keytool -list -v -keystore android/app/upload-keystore.jks | grep SHA256
+# repo: A2:F4:5F:37:3B:C2:70:AC:E3:67:5B:35:62:BC:DE:39:7C:26:3D:28:10:76:CD:ED:C8:D4:1F:2C:14:E2:CF:7D
+# home: 7C:49:4C:6E:19:70:A1:88:C8:8A:FA:43:47:94:BB:A9:4B:80:A2:F8:B3:AF:39:BF:81:3F:BB:B3:AF:7A:23:1F</pre>
+    </span>
+  </label>
+
+  <label class="c-item">
+    <input type="checkbox" data-key="p1-secret">
+    <span class="c-body">
+      <span class="c-label">2 · Pastikan RECALC_SECRET sudah di-set di project prod</span>
+      Deploy functions prod akan gagal tanpa ini.
+      <pre>firebase use ebidan-prod
+firebase functions:secrets:get RECALC_SECRET   # harus terdaftar
+# kalau belum: firebase functions:secrets:set RECALC_SECRET</pre>
+    </span>
+  </label>
+
+  <label class="c-item">
+    <input type="checkbox" data-key="p1-version">
+    <span class="c-body">
+      <span class="c-label">3 · Naikkan versi di pubspec.yaml</span>
+      Naikkan <code>versionName</code> dan selalu naikkan <code>versionCode</code> (+1) — Play menolak versionCode yang sama.
+      <pre># contoh: version: 0.17.0+27</pre>
+    </span>
+  </label>
+
+  <label class="c-item">
+    <input type="checkbox" data-key="p1-build">
+    <span class="c-body">
+      <span class="c-label">4 · Build AAB release dari develop yang sudah difinalkan</span>
+      Skrip sudah membawa <code>APP_ENV=prod</code>. Verifikasi hasil build mengarah ke prod sebelum upload.
+      <pre>./build_release.sh
+# hasil: build/app/outputs/bundle/prodRelease/app-prod-release.aab</pre>
+    </span>
+  </label>
+
+  <label class="c-item">
+    <input type="checkbox" data-key="p1-uji">
+    <span class="c-body">
+      <span class="c-label">5 · Uji AAB di internal testing track</span>
+      Upload ke track internal/closed testing dulu, install di HP, lalu cek: terhubung ke <strong>produksi</strong> (bukan dev) · registrasi + kode akses (tebus &amp; bypass) · restart tanpa crash · pembelian &amp; verifikasi subscription · notifikasi muncul.
+    </span>
+  </label>
+</section>
+
+<!-- ============ FASE 2 ============ -->
+<section class="phase">
+  <div class="phase-head">
+    <h2>Rilis ke Play Store</h2>
+    <span class="phase-badge release">RILIS</span>
+  </div>
+
+  <label class="c-item">
+    <input type="checkbox" data-key="p2-upload">
+    <span class="c-body">
+      <span class="c-label">6 · Promosikan ke production track</span>
+      Dari internal testing → production di Play Console, atau push tag/merge develop → master (CI <code>deploy_playstore.yml</code> membangun dan meng-upload otomatis ke push master — pastikan CI sudah memakai skrip build yang membawa APP_ENV=prod).
+    </span>
+  </label>
+
+  <label class="c-item">
+    <input type="checkbox" data-key="p2-tag">
+    <span class="c-body">
+      <span class="c-label">7 · Tandai rilis dengan tag git</span>
+      Menautkan build Play Store ke commit sumbernya.
+      <pre>git tag v0.17.0 &amp;&amp; git push origin v0.17.0</pre>
+    </span>
+  </label>
+
+  <label class="c-item">
+    <input type="checkbox" data-key="p2-deploy-fn">
+    <span class="c-body">
+      <span class="c-label">8 · Deploy functions ke project prod</span>
+      Boleh segera setelah rilis — fungsi baru kompatibel dengan aplikasi versi lama (client yang mengirim <code>userId</code> tetap diterima; server memakai auth.uid).
+      <pre>cd functions &amp;&amp; firebase use ebidan-prod
+firebase deploy --only functions</pre>
+    </span>
+  </label>
+</section>
+
+<!-- ============ FASE 3 ============ -->
+<section class="phase">
+  <div class="phase-head">
+    <h2>Setelah versi baru teradopsi</h2>
+    <span class="phase-badge after">TUNGGU ADOPSI</span>
+  </div>
+
+  <label class="c-item">
+    <input type="checkbox" data-key="p3-adopsi">
+    <span class="c-body">
+      <span class="c-label">9 · Pantau adopsi versi baru di Play Console</span>
+      Statistics → App versions. Tunggu sampai mayoritas pengguna (sarannya ≥ 80%) sudah di versi baru sebelum menyentuh rules. Pengguna versi lama <strong>tidak bisa</strong> menebus kode akses setelah rules aktif — tombol bypass membuat registrasi mereka tetap jalan, tapi premium dari kode tidak akan masuk.
+    </span>
+  </label>
+
+  <label class="c-item">
+    <input type="checkbox" data-key="p3-rules">
+    <span class="c-body">
+      <span class="c-label">10 · Deploy Firestore rules ke prod</span>
+      Langkah paling sensitif — hanya setelah adopsi aman. Setelah ini, akses client ke <code>access_code</code> ditutup total; penebusan hanya lewat callable.
+      <pre>firebase use ebidan-prod
+firebase deploy --only firestore:rules</pre>
+    </span>
+  </label>
+</section>
+
+<!-- ============ FASE 4 ============ -->
+<section class="phase">
+  <div class="phase-head">
+    <h2>Verifikasi pasca-deploy</h2>
+    <span class="phase-badge after">PASCA-DEPLOY</span>
+  </div>
+
+  <label class="c-item">
+    <input type="checkbox" data-key="p4-verif">
+    <span class="c-body">
+      <span class="c-label">11 · Uji end-to-end di prod</span>
+      Registrasi + kode akses di HP (tebus, tebus ulang ditolak) · login pengguna premium lama (premium_until masih terbaca) · verifikasi subscription · rekalkulasi manual via curl dengan header.
+      <pre>curl -s -o /dev/null -w "%{http_code}\n" \
+  "https://asia-southeast2-ebidan-91a0e.cloudfunctions.net/recalculateBumilStats"
+# harus 401; dengan -H "x-recalc-key: <secret>" harus 200</pre>
+    </span>
+  </label>
+
+  <label class="c-item">
+    <input type="checkbox" data-key="p4-log">
+    <span class="c-body">
+      <span class="c-label">12 · Pantau log functions beberapa hari</span>
+      Cari error redeemAccessCode, verifySubscription, dan RTDN.
+      <pre>firebase functions:log --project ebidan-prod</pre>
+    </span>
+  </label>
+</section>
+
+<footer>
+  Checklist deploy production ebidan · dibuat 14 Desember 2026 · pasangan halaman: <span class="mono">review-ebidan.html</span> (laporan review) · <span class="mono">branches-ebidan.html</span> (peta branch)
+</footer>
+
+</div>
+
+<script>
+(function () {
+  var KEY = "ebidan-prod-checklist";
+  function load() {
+    try { return JSON.parse(localStorage.getItem(KEY)) || {}; }
+    catch (e) { return {}; }
+  }
+  function save(obj) {
+    try { localStorage.setItem(KEY, JSON.stringify(obj)); } catch (e) {}
+  }
+  var saved = load();
+  var boxes = document.querySelectorAll('.c-item input[type="checkbox"]');
+  var done = document.getElementById("done-count");
+  var total = document.getElementById("total-count");
+  var fill = document.getElementById("progress-fill");
+  total.textContent = boxes.length;
+
+  function refresh() {
+    var n = 0;
+    boxes.forEach(function (cb) {
+      if (cb.checked) n++;
+    });
+    done.textContent = n;
+    fill.style.width = (boxes.length ? (n / boxes.length) * 100 : 0) + "%";
+  }
+
+  boxes.forEach(function (cb) {
+    var item = cb.closest(".c-item");
+    if (saved[cb.dataset.key]) {
+      cb.checked = true;
+      item.classList.add("done");
+    }
+    cb.addEventListener("change", function () {
+      saved[cb.dataset.key] = cb.checked;
+      save(saved);
+      item.classList.toggle("done", cb.checked);
+      refresh();
+    });
+  });
+  refresh();
+})();
+</script>

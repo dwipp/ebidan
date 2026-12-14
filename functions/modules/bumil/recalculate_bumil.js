@@ -1,6 +1,7 @@
 import { onRequest } from "firebase-functions/v2/https";
 import { getMonthString } from "../helpers.js";
 import { db } from "../firebase.js";
+import { RECALC_SECRET, checkRecalcAuth } from "../recalc_auth.js";
 
 const REGION = "asia-southeast2";
 
@@ -13,7 +14,10 @@ const toSafeDate = (v) => {
   return isNaN(d.getTime()) ? null : d;
 };
 
-export const recalculateBumilStats = onRequest({ region: REGION }, async (req, res) => {
+export const recalculateBumilStats = onRequest(
+  { region: REGION, secrets: [RECALC_SECRET] },
+  async (req, res) => {
+  if (!checkRecalcAuth(req, res)) return;
   try {
     const snapshot = await db.collection("bumil").get();
     const statsByBidan = {};

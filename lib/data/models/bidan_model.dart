@@ -74,7 +74,7 @@ class Bidan {
     return Bidan(
       photoUrl: avatar,
       active: json['active'] ?? false,
-      createdAt: (json['created_at'] as Timestamp).toDate(),
+      createdAt: _parseDate(json['created_at']) ?? DateTime.now(),
       desa: json['desa'] ?? '',
       email: json['email'] ?? '',
       idPuskesmas: json['id_puskesmas'] is DocumentReference

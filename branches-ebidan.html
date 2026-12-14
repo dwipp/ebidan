@@ -1,0 +1,366 @@
+<title>Branch ebidan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Peta hierarki branch repositori ebidan: relasi master sebagai branch produksi dengan CI deploy ke Play Store, develop sebagai integrasi, dan branch fitur (nifas, koordinator, statistics, marketing) — lengkap dengan jumlah commit, ahead/behind, status merge, tanggal aktivitas terakhir, dan catatan kebersihan repo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+
+<style>
+/* Sistem visual yang sama dengan review-ebidan.html:
+   netral hijau-klinis, aksen teal, Sora/Inter/JetBrains Mono. */
+:root {
+  --bg: #f4f6f4;
+  --surface: #ffffff;
+  --surface-2: #e9ede9;
+  --fg: #1c221f;
+  --muted: #5d6a63;
+  --line: #d6ddd6;
+  --accent: #0d6e58;
+  --accent-soft: #dcebe4;
+  --prod: #7a3b8f;
+  --prod-soft: #ece0f2;
+  --warn: #a35a10;
+  --warn-soft: #f6e9d6;
+  --stale: #8a8f8b;
+  --stale-soft: #eaedea;
+  --shadow: 0 1px 2px rgba(28,34,31,.05), 0 4px 14px rgba(28,34,31,.05);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #131815; --surface: #1b211d; --surface-2: #242c27;
+    --fg: #e7ece8; --muted: #9aa8a0; --line: #2e3732;
+    --accent: #4cc2a0; --accent-soft: #1d332b;
+    --prod: #c393d6; --prod-soft: #2e2338;
+    --warn: #e3a95e; --warn-soft: #362c1c;
+    --stale: #96a09a; --stale-soft: #262d29;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 14px rgba(0,0,0,.25);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #131815; --surface: #1b211d; --surface-2: #242c27;
+  --fg: #e7ece8; --muted: #9aa8a0; --line: #2e3732;
+  --accent: #4cc2a0; --accent-soft: #1d332b;
+  --prod: #c393d6; --prod-soft: #2e2338;
+  --warn: #e3a95e; --warn-soft: #362c1c;
+  --stale: #96a09a; --stale-soft: #262d29;
+  --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 14px rgba(0,0,0,.25);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: "Inter", system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.65;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 760px; margin: 0 auto; padding-block: 2.5rem 4rem; }
+
+.eyebrow {
+  font-family: "JetBrains Mono", monospace;
+  font-size: .72rem;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin: 0 0 .75rem;
+}
+h1 {
+  font-family: "Sora", sans-serif;
+  font-weight: 700;
+  font-size: clamp(1.7rem, 5vw, 2.3rem);
+  line-height: 1.15;
+  margin: 0 0 .9rem;
+  text-wrap: balance;
+}
+.lede { color: var(--muted); max-width: 62ch; margin: 0; }
+.masthead { border-bottom: 1px solid var(--line); padding-bottom: 1.75rem; margin-bottom: 1.5rem; }
+.meta-row { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1.25rem; }
+.meta-chip {
+  font-family: "JetBrains Mono", monospace;
+  font-size: .72rem;
+  color: var(--muted);
+  background: var(--surface-2);
+  border-radius: 6px;
+  padding: .3rem .6rem;
+  white-space: nowrap;
+}
+
+/* ---------- diagram hierarki ---------- */
+.graph { margin: 2rem 0 2.5rem; }
+.rail {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  position: relative;
+  padding-left: 2.2rem;
+}
+.rail-line {
+  position: absolute;
+  left: .55rem;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  border-radius: 2px;
+}
+.rail-main .rail-line { background: var(--prod); }
+.rail-dev .rail-line { background: var(--accent); }
+.rail-feat .rail-line { background: var(--stale); }
+.rail-body {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: .9rem 1.1rem;
+  margin: .8rem 0;
+  flex: 1;
+  min-width: 0;
+  box-shadow: var(--shadow);
+}
+.rail-name {
+  font-family: "Sora", sans-serif;
+  font-weight: 600;
+  font-size: 1.05rem;
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  flex-wrap: wrap;
+}
+.rail-name code {
+  font-family: "JetBrains Mono", monospace;
+  font-size: .8rem;
+  color: var(--muted);
+  font-weight: 400;
+}
+.badge {
+  font-family: "JetBrains Mono", monospace;
+  font-size: .62rem;
+  letter-spacing: .05em;
+  border-radius: 999px;
+  padding: .14rem .55rem;
+  white-space: nowrap;
+}
+.badge.prod { background: var(--prod-soft); color: var(--prod); }
+.badge.dev { background: var(--accent-soft); color: var(--accent); }
+.badge.stale { background: var(--stale-soft); color: var(--stale); }
+.badge.warn { background: var(--warn-soft); color: var(--warn); }
+.rail-desc { font-size: .85rem; color: var(--muted); margin-top: .25rem; }
+.rail-desc code { font-family: "JetBrains Mono", monospace; font-size: .78em; background: var(--surface-2); border-radius: 5px; padding: .05em .3em; }
+
+/* panah merge antar rail */
+.merge-note {
+  margin: -.35rem 0 -.35rem 2.2rem;
+  padding-left: 1.35rem;
+  font-size: .78rem;
+  color: var(--muted);
+  position: relative;
+}
+.merge-note::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: .1em;
+  border-left: 8px solid var(--muted);
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
+}
+.merge-note.up::before {
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-bottom: 8px solid var(--muted);
+  top: -.15em;
+}
+
+/* ---------- tabel detail ---------- */
+h2 {
+  font-family: "Sora", sans-serif;
+  font-weight: 600;
+  font-size: 1.15rem;
+  margin: 2.5rem 0 .9rem;
+}
+.table-scroll { overflow-x: auto; }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .82rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+th, td {
+  text-align: left;
+  padding: .6rem .8rem;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+  font-variant-numeric: tabular-nums;
+}
+th {
+  font-family: "JetBrains Mono", monospace;
+  font-size: .68rem;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  background: var(--surface-2);
+}
+td code, .mono {
+  font-family: "JetBrains Mono", monospace;
+  font-size: .78rem;
+}
+tr:last-child td { border-bottom: none; }
+
+/* ---------- catatan ---------- */
+.notes { margin-top: 2.5rem; }
+.note {
+  display: flex;
+  gap: .8rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: .85rem 1rem;
+  margin-bottom: .6rem;
+  box-shadow: var(--shadow);
+}
+.note-dot { width: .6rem; height: .6rem; border-radius: 50%; margin-top: .5rem; flex: none; }
+.note p { margin: 0; font-size: .87rem; }
+.note p strong { display: block; font-family: "Sora", sans-serif; font-size: .9rem; }
+.note p code { font-family: "JetBrains Mono", monospace; font-size: .8em; background: var(--surface-2); border-radius: 5px; padding: .05em .3em; }
+
+footer {
+  margin-top: 3rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: .78rem;
+}
+</style>
+
+<div class="wrap">
+
+<header class="masthead">
+  <p class="eyebrow">Struktur Repositori · 14 Desember 2026</p>
+  <h1>Hierarki Branch ebidan</h1>
+  <p class="lede">Peta branch repositori <code>github.com/dwipp/ebidan</code>: master sebagai jalur produksi, develop sebagai integrasi, dan empat branch fitur — dengan ukuran, aktivitas, dan relasi merge masing-masing.</p>
+  <div class="meta-row">
+    <span class="meta-chip">6 branch · local &amp; remote sinkron</span>
+    <span class="meta-chip">default branch: master</span>
+    <span class="meta-chip">0 tag</span>
+    <span class="meta-chip">CI: deploy_playstore.yml</span>
+  </div>
+</header>
+
+<!-- ================= DIAGRAM ================= -->
+<div class="graph">
+
+  <div class="rail rail-main">
+    <div class="rail-line"></div>
+    <div class="rail-body">
+      <div class="rail-name">master <span class="badge prod">PRODUKSI</span> <code>84ce017</code></div>
+      <div class="rail-desc">539 commit · terakhir: <em>Merge PR #28 from develop</em>. Push ke branch ini memicu CI <code>deploy_playstore.yml</code> → build AAB (Flutter 3.32.8) dan deploy ke Play Store.</div>
+    </div>
+  </div>
+
+  <p class="merge-note up">merge via Pull Request (#19 … #28)</p>
+
+  <div class="rail rail-dev">
+    <div class="rail-line"></div>
+    <div class="rail-body">
+      <div class="rail-name">develop <span class="badge dev">INTEGRASI · AKTIF</span> <code>9478537</code></div>
+      <div class="rail-desc">520 commit · terakhir: <em>add project review report (html)</em>, hari ini. Menahan 5 commit yang belum masuk master (fix endpoint recalculate, upgrade toolchain Android, laporan review). Hanya berisi commit merge PR dari master, bukan isinya — kontennya sinkron.</div>
+    </div>
+  </div>
+
+  <p class="merge-note">branch fitur bertumpu di sini</p>
+
+  <div class="rail rail-feat">
+    <div class="rail-line"></div>
+    <div class="rail-body">
+      <div class="rail-name">nifas <span class="badge warn">MASIH BERNAPAS</span> <code>93a73d8</code></div>
+      <div class="rail-desc">517 commit · Okt 2026 · bertumpu pada develop terbaru (<code>2af9259</code>, Des) · 2 commit unik: <em>kunjungan nifas</em>. Satu-satunya branch fitur yang basisnya masih segar.</div>
+    </div>
+  </div>
+
+  <div class="rail rail-feat">
+    <div class="rail-line"></div>
+    <div class="rail-body">
+      <div class="rail-name">koordinator <span class="badge stale">USANG</span> <code>c52f585</code></div>
+      <div class="rail-desc">505 commit · Feb 2026 · bertumpu pada <code>3d76499</code> (10 bulan lalu) · 6 commit unik yang belum pernah di-merge. UI mode koordinator kini juga sudah ada di develop (<code>mode_koordinator/</code>).</div>
+    </div>
+  </div>
+
+  <div class="rail rail-feat">
+    <div class="rail-line"></div>
+    <div class="rail-body">
+      <div class="rail-name">statistics <span class="badge stale">USANG</span> <code>dbaa63d</code></div>
+      <div class="rail-desc">506 commit · Feb 2026 · bertumpu pada <code>3d76499</code> · 7 commit unik: <em>latest increment &amp; decrement kehamilan</em>. Logika increment/decrement sejak itu sudah ditulis ulang sebagai Cloud Functions.</div>
+    </div>
+  </div>
+
+  <div class="rail rail-feat">
+    <div class="rail-line"></div>
+    <div class="rail-body">
+      <div class="rail-name">marketing <span class="badge dev">SUDAH TERMUAT</span> <code>3d76499</code></div>
+      <div class="rail-desc">499 commit · Feb 2026 · 0 commit unik — seluruh isinya sudah masuk master. Aman untuk dihapus.</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ================= TABEL ================= -->
+<h2>Detail per branch</h2>
+<div class="table-scroll">
+<table>
+  <thead>
+    <tr><th>Branch</th><th>Commit terakhir</th><th>Tanggal</th><th>Ukuran</th><th>Ahead</th><th>Behind*</th><th>Basis</th><th>Status vs master</th></tr>
+  </thead>
+  <tbody>
+    <tr><td class="mono">master</td><td>Merge PR #28 from develop</td><td>17 Feb 2026</td><td>539</td><td>—</td><td>—</td><td>—</td><td>produksi</td></tr>
+    <tr><td class="mono">develop</td><td>add project review report</td><td>14 Des 2026</td><td>520</td><td>5</td><td>24</td><td>master</td><td>belum di-merge</td></tr>
+    <tr><td class="mono">nifas</td><td>kunjungan nifas</td><td>01 Okt 2026</td><td>517</td><td>2</td><td>24</td><td>develop <code class="mono">2af9259</code></td><td>belum di-merge</td></tr>
+    <tr><td class="mono">koordinator</td><td>Merge develop into koordinator</td><td>06 Feb 2026</td><td>505</td><td>6</td><td>40</td><td><code class="mono">3d76499</code></td><td>belum di-merge</td></tr>
+    <tr><td class="mono">statistics</td><td>latest increment &amp; decrement kehamilan</td><td>06 Feb 2026</td><td>506</td><td>7</td><td>40</td><td><code class="mono">3d76499</code></td><td>belum di-merge</td></tr>
+    <tr><td class="mono">marketing</td><td>unclickable banner… v0.12.0+22</td><td>05 Feb 2026</td><td>499</td><td>0</td><td>40</td><td><code class="mono">3d76499</code></td><td>termuat di master</td></tr>
+    <tr><td class="mono">origin (local)</td><td>= master <code class="mono">84ce017</code></td><td>17 Feb 2026</td><td>539</td><td>0</td><td>0</td><td>—</td><td>branch lokal tanpa remote</td></tr>
+  </tbody>
+</table>
+</div>
+<p style="font-size:.76rem;color:var(--muted);margin-top:.5rem">* behind = commit yang ada di master tapi tidak di branch itu (umumnya commit merge PR, bukan kode baru).</p>
+
+<!-- ================= CATATAN ================= -->
+<div class="notes">
+  <h2>Catatan &amp; saran</h2>
+
+  <div class="note">
+    <span class="note-dot" style="background:var(--accent)"></span>
+    <p><strong>Alur kerja yang terbaca: GitHub Flow</strong>Fitur dikerjakan di branch, masuk develop, lalu develop → master lewat PR. Push ke master otomatis ter-deploy ke Play Store — jadi PR develop → master adalah pintu rilis; periksa sebelum merge.</p>
+  </div>
+
+  <div class="note">
+    <span class="note-dot" style="background:var(--warn)"></span>
+    <p><strong>develop akan menyimpan ulang 24 commit merge</strong>Bila develop di-merge ke master dengan PR biasa, master menambah merge commit dan develop "ketinggalan" lagi (pola yang sudah terlihat di #19–#28). Pertimbangkan merge dengan fast-forward / squash, atau reguler dengan <code>git merge master</code> ke develop sesekali.</p>
+  </div>
+
+  <div class="note">
+    <span class="note-dot" style="background:var(--stale)"></span>
+    <p><strong>Tiga branch fitur layak dievaluasi</strong><code>marketing</code> sudah 100% termuat — aman dihapus. <code>koordinator</code> dan <code>statistics</code> menahan 6–7 commit unik berusia 10 bulan; kalau pekerjaannya sudah diambil alih develop (mode koordinator ada di <code>lib/state_management/mode_koordinator/</code>, increment/decrement pindah ke Cloud Functions), hapus; kalau masih dibutuhkan, rebased dulu ke develop yang sekarang.</p>
+  </div>
+
+  <div class="note">
+    <span class="note-dot" style="background:var(--stale)"></span>
+    <p><strong>Ada branch lokal bernama "origin"</strong>Branch <code>origin</code> lokal menunjuk tepat ke master dan tidak ada di remote — kemungkinan tercipta karena salah ketik perintah. Tidak berbahaya, tapi bisa dihapus dengan <code>git branch -d origin</code>.</p>
+  </div>
+
+  <div class="note">
+    <span class="note-dot" style="background:var(--prod)"></span>
+    <p><strong>Belum ada tag rilis</strong>Repositori punya versioning di <code>pubspec.yaml</code> (0.16.0+26) tapi 0 tag git. Menandai tiap rilis (<code>git tag v0.16.0 &amp;&amp; git push --tags</code>) memudahkan menelusuri build Play Store kembali ke commit sumbernya.</p>
+  </div>
+</div>
+
+<footer>
+  Dibuat dari <span class="mono">git branch -a</span> + analisis merge-base · 14 Desember 2026 · develop @ <span class="mono">9478537</span>
+</footer>
+
+</div>

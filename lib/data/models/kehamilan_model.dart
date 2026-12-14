@@ -94,14 +94,12 @@ class Kehamilan {
     return Kehamilan(
       id: json['id'],
       bpjs: json['bpjs'],
-      createdAt: json['created_at'] != null
-          ? DateTime.parse(json['created_at'])
-          : null,
+      createdAt: Utils.toDateTime(json['created_at']),
       gpa: json['gpa'],
       hasilLab: json['hasil_lab'],
       hemoglobin: json['hemoglobin'],
-      hpht: json['hpht'] != null ? DateTime.parse(json['hpht']) : null,
-      htp: json['htp'] != null ? DateTime.parse(json['htp']) : null,
+      hpht: Utils.toDateTime(json['hpht']),
+      htp: Utils.toDateTime(json['htp']),
       idBidan: json['id_bidan'],
       idBumil: json['id_bumil'],
       kontrasepsiSebelumHamil: json['kontrasepsi_sebelum_hamil'],
@@ -114,7 +112,7 @@ class Kehamilan {
       statusTt: json['status_tt'],
       tb: json['tb'],
       tglPeriksaUsg: json['tgl_periksa_usg'] != null
-          ? DateTime.parse(json['tgl_periksa_usg'])
+          ? Utils.toDateTime(json['tgl_periksa_usg'])
           : null,
       kontrolDokter: json['kontrol_dokter'] ?? false,
       kunjungan: json['kunjungan'] ?? false,

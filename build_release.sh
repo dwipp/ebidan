@@ -1,4 +1,5 @@
 #!/bin/bash
 flutter build appbundle \
   --release \
-  --flavor prod
+  --flavor prod \
+  --dart-define=APP_ENV=prod
