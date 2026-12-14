@@ -173,33 +173,27 @@ class Bumil {
   /// Untuk HydratedBloc
   factory Bumil.fromJson(Map<String, dynamic> json) {
     return Bumil(
-      idBumil: json['id_bumil'],
-      idBidan: json['id_bidan'],
-      namaIbu: json['nama_ibu'],
-      namaSuami: json['nama_suami'],
-      noHp: json['no_hp'],
-      nikIbu: json['nik_ibu'],
-      nikSuami: json['nik_suami'],
-      kkIbu: json['kk_ibu'],
-      kkSuami: json['kk_suami'],
-      alamat: json['alamat'],
-      agamaIbu: json['agama_ibu'],
-      agamaSuami: json['agama_suami'],
-      bloodIbu: json['blood_ibu'],
-      bloodSuami: json['blood_suami'],
-      birthdateIbu: json['birthdate_ibu'] != null
-          ? DateTime.parse(json['birthdate_ibu'])
-          : null,
-      birthdateSuami: json['birthdate_suami'] != null
-          ? DateTime.parse(json['birthdate_suami'])
-          : null,
-      jobIbu: json['job_ibu'],
-      jobSuami: json['job_suami'],
-      pendidikanIbu: json['pendidikan_ibu'],
-      pendidikanSuami: json['pendidikan_suami'],
-      createdAt: json['created_at'] != null
-          ? DateTime.parse(json['created_at'])
-          : null,
+      idBumil: json['id_bumil'] ?? '',
+      idBidan: json['id_bidan'] ?? '',
+      namaIbu: json['nama_ibu'] ?? '',
+      namaSuami: json['nama_suami'] ?? '',
+      noHp: json['no_hp'] ?? '',
+      nikIbu: json['nik_ibu'] ?? '',
+      nikSuami: json['nik_suami'] ?? '',
+      kkIbu: json['kk_ibu'] ?? '',
+      kkSuami: json['kk_suami'] ?? '',
+      alamat: json['alamat'] ?? '',
+      agamaIbu: json['agama_ibu'] ?? '',
+      agamaSuami: json['agama_suami'] ?? '',
+      bloodIbu: json['blood_ibu'] ?? '',
+      bloodSuami: json['blood_suami'] ?? '',
+      birthdateIbu: Utils.toDateTime(json['birthdate_ibu']),
+      birthdateSuami: Utils.toDateTime(json['birthdate_suami']),
+      jobIbu: json['job_ibu'] ?? '',
+      jobSuami: json['job_suami'] ?? '',
+      pendidikanIbu: json['pendidikan_ibu'] ?? '',
+      pendidikanSuami: json['pendidikan_suami'] ?? '',
+      createdAt: Utils.toDateTime(json['created_at']),
       riwayat: json['riwayat'] != null
           ? (json['riwayat'] as List)
                 .map((e) => Riwayat.fromMap(Map<String, dynamic>.from(e)))
@@ -207,9 +201,7 @@ class Bumil {
           : null,
       isHamil: json['is_hamil'] ?? false,
       latestKehamilanId: json['latest_kehamilan_id'],
-      latestKehamilanHpht: json['latest_kehamilan_hpht'] != null
-          ? DateTime.parse(json['latest_kehamilan_hpht'])
-          : null,
+      latestKehamilanHpht: Utils.toDateTime(json['latest_kehamilan_hpht']),
       latestKehamilanKunjungan: json['latest_kehamilan_kunjungan'] ?? false,
       latestKehamilanPersalinan: json['latest_kehamilan_persalinan'] ?? false,
       latestKehamilanResti: json['latest_kehamilan_resti'] != null

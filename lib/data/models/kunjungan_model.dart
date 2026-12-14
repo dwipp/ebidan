@@ -74,9 +74,7 @@ class Kunjungan {
       id: id,
       bb: map['bb'],
       tb: map['tb'],
-      createdAt: map['created_at'] != null
-          ? DateTime.parse(map['created_at'])
-          : null,
+      createdAt: Utils.toDateTime(map['created_at']),
       keluhan: map['keluhan'],
       lila: map['lila'],
       lp: map['lp'],

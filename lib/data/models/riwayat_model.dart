@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:ebidan/common/Utils.dart';
 
 class Riwayat {
   final String id;
@@ -25,10 +26,13 @@ class Riwayat {
     required this.tempat,
   });
 
+  /// Menerima Timestamp (Firestore), String ISO (hasil toJson/HydratedBloc),
+  /// atau nilai kosong — sebelumnya cast keras `as Timestamp` membuat
+  /// restore hydrated state crash.
   factory Riwayat.fromMap(Map<String, dynamic> map) {
     return Riwayat(
       id: map['id'] ?? '',
-      tglLahir: (map['tgl_lahir'] as Timestamp?)!.toDate(),
+      tglLahir: Utils.toDateTimeOrNow(map['tgl_lahir']),
       beratBayi: map['berat_bayi'] ?? 0,
       komplikasi: map['komplikasi'] ?? '',
       panjangBayi: map['panjang_bayi'] ?? '',

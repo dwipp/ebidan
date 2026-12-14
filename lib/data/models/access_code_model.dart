@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:ebidan/common/Utils.dart';
 
 class AccessCode {
   final int accessDurationDays;
@@ -27,8 +28,8 @@ class AccessCode {
       msgTitle: json['msg_title'] ?? '',
       code: json['code'] ?? '',
       msgDesc: json['msg_desc'] ?? '',
-      expiryDate: (json['expiry_date'] as Timestamp).toDate(),
-      startDate: (json['start_date'] as Timestamp).toDate(),
+      expiryDate: Utils.toDateTimeOrNow(json['expiry_date']),
+      startDate: Utils.toDateTimeOrNow(json['start_date']),
       maxRedemptions: json['max_redemptions'] ?? 0,
       redeemedCount: json['redeemed_count'] ?? 0,
     );
