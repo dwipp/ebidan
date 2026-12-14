@@ -31,6 +31,7 @@ import { saveSubscription } from "./modules/subscription/save_subscription.js";
 import { verifySubscription } from "./modules/subscription/verify_subscription.js";
 import { handleSubscriptionUpdate } from "./modules/subscription/rtdn_subscription.js";
 import { migratePremiumUntil } from "./modules/subscription/migrate_premium_until.js";
+import { redeemAccessCode } from "./modules/access_code/redeem_access_code.js";
 import { weeklyThursdayBroadcast } from "./modules/notification/notif_weekly_thursday.js";
 import { weeklySundayBroadcast } from "./modules/notification/notif_weekly_edu.js";
 import { monthlyReportBroadcast } from "./modules/notification/notif_monthly_report.js";
@@ -53,6 +54,7 @@ export {
     verifySubscription,
     handleSubscriptionUpdate,
     migratePremiumUntil,
+    redeemAccessCode,
     weeklyThursdayBroadcast,
     weeklySundayBroadcast,
     monthlyReportBroadcast

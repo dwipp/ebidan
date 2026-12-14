@@ -1,0 +1,44 @@
+rules_version = '2';
+
+// ============================================================
+// Firestore rules — fase 1 (bertahap)
+//
+// Fase 1 (file ini):
+//   - access_code/*: DITUTUP total untuk client. Validasi dan
+//     penebusan kode hanya lewat callable `redeemAccessCode`
+//     (Admin SDK di Cloud Functions tidak terpengaruh rules).
+//   - koleksi lain: boleh untuk user yang login — meniru
+//     perilaku rules console sebelumnya agar tidak ada fitur
+//     yang rusak.
+//
+// TODO fase 2 (perketat satu per satu setelah inventaris akses):
+//   - bidan/{uid}: tulis hanya dokumen sendiri; field premium_*
+//     dan role tidak boleh ditulis client.
+//   - statistics/{uid}: baca/tulis hanya milik sendiri (kecuali
+//     mode koordinator, perlu role claim).
+//   - bumil/kehamilan/kunjungan/persalinan/riwayat: milik
+//     id_bidan yang bersangkutan.
+//   - banner/wording: read-only untuk client.
+// Deploy: firebase deploy --only firestore:rules
+// ============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // --- Kode akses: hanya lewat callable function ---
+    match /access_code/{code} {
+      allow read, write: if false;
+      match /redemptions/{uid} {
+        allow read, write: if false;
+      }
+    }
+
+    // --- Koleksi lain: meniru perilaku lama (fase 1) ---
+    // `collection != 'access_code'` mencegah catch-all membuka
+    // kembali path access_code di atas.
+    match /{collection}/{document=**} {
+      allow read, write: if request.auth != null
+        && collection != 'access_code';
+    }
+  }
+}

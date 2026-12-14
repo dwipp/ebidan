@@ -1,6 +1,5 @@
 import 'package:bloc/bloc.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:ebidan/data/models/access_code_model.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:ebidan/state_management/auth/cubit/user_cubit.dart';
 import 'package:ebidan/state_management/general/cubit/connectivity_cubit.dart';
 import 'package:equatable/equatable.dart';
@@ -12,9 +11,12 @@ class AccessCodeCubit extends Cubit<AccessCodeState> {
   final UserCubit userCubit;
   AccessCodeCubit({required this.userCubit}) : super(AccessCodeInitial());
 
-  final _firestore = FirebaseFirestore.instance;
+  final _functions = FirebaseFunctions.instanceFor(region: 'asia-southeast2');
   final _auth = FirebaseAuth.instance;
 
+  /// Tebus kode akses lewat callable `redeemAccessCode`. Semua pengecekan
+  /// (kedaluwarsa, kuota, pemakaian per-user) dan penulisan `premium_until`
+  /// dilakukan server-side dalam satu transaksi.
   Future<void> redeemAccessCode(
     String code, {
     required ConnectivityState connectivity,
@@ -27,76 +29,37 @@ class AccessCodeCubit extends Cubit<AccessCodeState> {
     }
 
     try {
-      final uid = _auth.currentUser?.uid;
-      if (uid == null) {
+      if (_auth.currentUser == null) {
         emit(const AccessCodeFailure('User belum login'));
         return;
       }
 
-      final now = DateTime.now();
-      final codeRef = _firestore.collection('access_code').doc(code);
-      final userRef = _firestore.collection('bidan').doc(uid);
-
-      final codeSnap = await codeRef.get();
-      if (!codeSnap.exists) {
-        emit(const AccessCodeFailure('Kode akses tidak ditemukan'));
-        return;
-      }
-
-      final accessCode = AccessCode.fromFirestore(codeSnap.data()!);
-
-      if (accessCode.expiryDate.isBefore(now)) {
-        emit(const AccessCodeFailure('Kode akses telah kedaluwarsa'));
-        return;
-      }
-
-      final redemptionRef = codeRef.collection('redemptions').doc(uid);
-      final redemptionSnap = await redemptionRef.get();
-
-      if (redemptionSnap.exists) {
-        emit(const AccessCodeFailure('Kode ini sudah pernah Anda gunakan'));
-        return;
-      }
-
-      final currentPremiumUntil = userCubit.state?.premiumUntil;
-
-      var newPremiumUntil = now.add(
-        Duration(days: accessCode.accessDurationDays),
-      );
-
-      if (currentPremiumUntil != null && currentPremiumUntil.isAfter(now)) {
-        newPremiumUntil = currentPremiumUntil.add(
-          Duration(days: accessCode.accessDurationDays),
-        );
-      }
-
-      await _firestore.runTransaction((tx) async {
-        final freshCodeSnap = await tx.get(codeRef);
-        final redeemedCount = freshCodeSnap['redeemed_count'] ?? 0;
-
-        if (redeemedCount >= accessCode.maxRedemptions) {
-          throw Exception('Kuota penggunaan kode telah habis');
-        }
-
-        tx.update(codeRef, {'redeemed_count': redeemedCount + 1});
-
-        tx.set(redemptionRef, {'uid': uid, 'redeemed_at': now});
-
-        tx.update(userRef, {
-          'premium_until': newPremiumUntil.millisecondsSinceEpoch,
-        });
+      final response = await _functions.httpsCallable('redeemAccessCode').call({
+        'code': code,
       });
 
-      final currentUser = userCubit.state;
-      if (currentUser != null) {
-        userCubit.loggedInUser(
-          currentUser.copyWith(premiumUntil: newPremiumUntil),
-        );
+      final data = Map<String, dynamic>.from(response.data as Map);
+      final premiumUntilMillis = data['premium_until'];
+
+      if (premiumUntilMillis is num) {
+        final newPremiumUntil =
+            DateTime.fromMillisecondsSinceEpoch(premiumUntilMillis.toInt());
+        final currentUser = userCubit.state;
+        if (currentUser != null) {
+          userCubit.loggedInUser(
+            currentUser.copyWith(premiumUntil: newPremiumUntil),
+          );
+        }
       }
 
       emit(
-        AccessCodeSuccess(title: accessCode.msgTitle, desc: accessCode.msgDesc),
+        AccessCodeSuccess(
+          title: (data['msg_title'] as String?) ?? '',
+          desc: (data['msg_desc'] as String?) ?? '',
+        ),
       );
+    } on FirebaseFunctionsException catch (e) {
+      emit(AccessCodeFailure(_errorMessage(e)));
     } catch (e) {
       emit(
         AccessCodeFailure(
@@ -109,4 +72,10 @@ class AccessCodeCubit extends Cubit<AccessCodeState> {
   }
 
   void reset() => emit(AccessCodeInitial());
+
+  static String _errorMessage(FirebaseFunctionsException e) {
+    final message = e.message;
+    if (message != null && message.isNotEmpty) return message;
+    return 'Terjadi kesalahan';
+  }
 }

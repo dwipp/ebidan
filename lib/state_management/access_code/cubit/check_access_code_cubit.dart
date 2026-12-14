@@ -1,6 +1,5 @@
 import 'package:bloc/bloc.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:ebidan/data/models/access_code_model.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:ebidan/state_management/general/cubit/connectivity_cubit.dart';
 import 'package:equatable/equatable.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -10,9 +9,11 @@ part 'check_access_code_state.dart';
 class CheckAccessCodeCubit extends Cubit<CheckAccessCodeState> {
   CheckAccessCodeCubit() : super(CheckAccessCodeInitial());
 
-  final _firestore = FirebaseFirestore.instance;
+  final _functions = FirebaseFunctions.instanceFor(region: 'asia-southeast2');
   final _auth = FirebaseAuth.instance;
 
+  /// Validasi kode akses lewat callable `redeemAccessCode` (validateOnly),
+  /// tanpa menulis apa pun di Firestore.
   Future<void> checkAccessCode(
     String code, {
     required ConnectivityState connectivity,
@@ -25,43 +26,19 @@ class CheckAccessCodeCubit extends Cubit<CheckAccessCodeState> {
     }
 
     try {
-      final uid = _auth.currentUser?.uid;
-      if (uid == null) {
+      if (_auth.currentUser == null) {
         emit(const CheckAccessCodeFailure('User belum login'));
         return;
       }
 
-      final now = DateTime.now();
-      final codeRef = _firestore.collection('access_code').doc(code);
+      await _functions.httpsCallable('redeemAccessCode').call({
+        'code': code,
+        'validateOnly': true,
+      });
 
-      final codeSnap = await codeRef.get();
-      if (!codeSnap.exists) {
-        emit(const CheckAccessCodeFailure('Kode akses tidak ditemukan'));
-        return;
-      }
-
-      final accessCode = AccessCode.fromFirestore(codeSnap.data()!);
-
-      if (accessCode.expiryDate.isBefore(now)) {
-        emit(const CheckAccessCodeFailure('Kode akses telah kedaluwarsa'));
-        return;
-      }
-
-      final redemptionRef = codeRef.collection('redemptions').doc(uid);
-      final redemptionSnap = await redemptionRef.get();
-
-      if (redemptionSnap.exists) {
-        emit(
-          const CheckAccessCodeFailure('Kode ini sudah pernah Anda gunakan'),
-        );
-        return;
-      }
-
-      if (accessCode.redeemedCount >= accessCode.maxRedemptions) {
-        emit(const CheckAccessCodeFailure('Kuota penggunaan kode telah habis'));
-        return;
-      }
       emit(CheckAccessCodeSuccess());
+    } on FirebaseFunctionsException catch (e) {
+      emit(CheckAccessCodeFailure(_errorMessage(e)));
     } catch (e) {
       emit(
         CheckAccessCodeFailure(
@@ -71,5 +48,11 @@ class CheckAccessCodeCubit extends Cubit<CheckAccessCodeState> {
         ),
       );
     }
+  }
+
+  static String _errorMessage(FirebaseFunctionsException e) {
+    final message = e.message;
+    if (message != null && message.isNotEmpty) return message;
+    return 'Terjadi kesalahan';
   }
 }
