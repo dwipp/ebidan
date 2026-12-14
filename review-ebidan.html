@@ -285,6 +285,46 @@ h1 {
 }
 .status-pill.fixed { background: var(--good-soft); color: var(--good); }
 .status-pill.decided { background: var(--surface-2); color: var(--muted); }
+.status-pill.partial { background: var(--high-soft); color: var(--high); }
+.todo-steps { margin: 1rem 0 0; padding: 0; list-style: none; counter-reset: todo; }
+.todo-steps li {
+  counter-increment: todo;
+  position: relative;
+  padding: .6rem 0 .6rem 2.4rem;
+  border-bottom: 1px solid var(--line);
+  font-size: .88rem;
+}
+.todo-steps li:last-child { border-bottom: none; }
+.todo-steps li::before {
+  content: counter(todo);
+  position: absolute;
+  left: 0;
+  top: .65rem;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 6px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-family: "JetBrains Mono", monospace;
+  font-size: .72rem;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.todo-steps strong { font-family: "Sora", sans-serif; font-size: .88rem; display: block; }
+.todo-steps pre {
+  background: var(--surface-2);
+  border-radius: 8px;
+  padding: .6rem .8rem;
+  overflow-x: auto;
+  font-family: "JetBrains Mono", monospace;
+  font-size: .74rem;
+  line-height: 1.5;
+  margin: .4rem 0 0;
+  white-space: pre;
+}
+.todo-steps .warn { color: var(--warn); font-weight: 500; }
 code.inline {
   font-family: "JetBrains Mono", monospace;
   font-size: .82em;
@@ -394,6 +434,7 @@ footer {
     <span class="meta-chip">156 file Dart · ±24 ribu baris</span>
     <span class="meta-chip">20 Cloud Functions (Node 22)</span>
     <span class="meta-chip">flutter analyze: 0 error</span>
+    <span class="meta-chip" style="background:var(--good-soft);color:var(--good)">Pembaruan 14 Des: 4 dari 6 prioritas kode selesai</span>
   </div>
 </header>
 
@@ -442,23 +483,23 @@ footer {
   </article>
 
   <article class="finding kritis">
-    <h3><span class="finding-num">3</span>Kode akses sepenuhnya client-side dan bisa dilewati</h3>
+    <h3><span class="finding-num">3</span>Kode akses sepenuhnya client-side dan bisa dilewati<span class="status-pill fixed">DIPERBAIKI 14 DES</span></h3>
     <p>Fitur kode akses (registrasi terbaru) divalidasi sepenuhnya di client: <code class="inline">redeemAccessCode</code> membaca dan menulis Firestore langsung, termasuk menulis <code class="inline">premium_until</code> sendiri. ID dokumen sama dengan kode aksesnya, sehingga siapa pun dengan akses baca bisa mengenumerasi semua kode valid beserta kuotanya. Cek pemakaian per-user berada di luar transaksi, jadi submit ganda menambah <code class="inline">redeemed_count</code> dua kali. Terburuk: dialog kegagalan pengecekan menyediakan tombol "lanjut tanpa kode akses", dan field kosong langsung melewati pengecekan — kode akses saat ini bersifat dekoratif.</p>
     <div class="refs"><code>lib/state_management/access_code/cubit/access_code_cubit.dart:29-108</code><code>lib/state_management/access_code/cubit/check_access_code_cubit.dart:27-73</code><code>lib/presentation/screens/auth/register.dart:90-168</code></div>
-    <div class="reco"><strong>Saran:</strong> satu callable Cloud Function yang memvalidasi kode dan menulis <code class="inline">premium_until</code> secara server-side; simpan kode dengan hashing; Firestore rules hanya mengizinkan function yang menulis field premium.</div>
+    <div class="reco"><strong>Diperbaiki 14 Des 2026:</strong> callable <code class="inline">redeemAccessCode</code> (functions/modules/access_code/) kini memvalidasi keberadaan, kedaluwarsa, pemakaian per-user, dan kuota dalam satu transaksi server-side, lalu menulis <code class="inline">premium_until</code> dari <code class="inline">auth.uid</code>. Mode <code class="inline">validateOnly</code> untuk langkah cek registrasi. Dua cubit client tidak lagi menyentuh Firestore untuk kode akses, dan <code class="inline">firestore.rules</code> menutup koleksi <code class="inline">access_code</code> dari client. Sesuai keputusan: tombol "lanjut tanpa kode akses" tetap ada, dan penyimpanan kode belum di-hash (TODO fase berikutnya).</div>
   </article>
 
   <article class="finding kritis">
-    <h3><span class="finding-num">4</span>Registrasi menulis <code class="inline">role</code>, <code class="inline">active</code>, dan trial premium dari client</h3>
+    <h3><span class="finding-num">4</span>Registrasi menulis <code class="inline">role</code>, <code class="inline">active</code>, dan trial premium dari client<span class="status-pill partial">SEBAGIAN</span></h3>
     <p>Proses registrasi menulis seluruh profil bidan — termasuk <code class="inline">role</code> yang berasal dari parameter client dan <code class="inline">active: true</code> — plus trial premium 30 hari tanpa syarat. Client yang dimodifikasi bisa mengangkat dirinya menjadi koordinator. Terkait: <code class="inline">verifySubscription</code> dan <code class="inline">saveSubscription</code> hanya memeriksa <code class="inline">!auth</code> tetapi tidak memeriksa <code class="inline">auth.uid === userId</code>, sehingga pengguna mana pun bisa menulis dokumen subscription pengguna lain.</p>
     <div class="refs"><code>lib/state_management/auth/cubit/register_cubit.dart:129-153</code><code>functions/modules/subscription/verify_subscription.js:20</code><code>functions/modules/subscription/save_subscription.js:12</code></div>
-    <div class="reco"><strong>Saran:</strong> <code>role</code> dan status aktif ditetapkan server; tambahkan <code class="inline">auth.uid === userId</code> di kedua fungsi subscription; trial di-handle function, bukan client.</div>
+    <div class="reco"><strong>Diperbaiki sebagian 14 Des 2026:</strong> <code class="inline">verifySubscription</code> dan <code class="inline">saveSubscription</code> kini mengambil <code class="inline">userId</code> dari token auth — lubang penulisan lintas-user sudah tertutup, dan versi aplikasi lama tetap kompatibel. Yang masih terbuka (sesuai keputusan, trial tetap client): <code class="inline">role</code> dan <code class="inline">active</code> masih ditulis client saat registrasi — baru bisa dikunci di rules fase 2 bersama field premium.</div>
   </article>
 
   <article class="finding kritis">
-    <h3><span class="finding-num">5</span>Firestore rules tidak ada di repo</h3>
+    <h3><span class="finding-num">5</span>Firestore rules tidak ada di repo<span class="status-pill fixed">DIPERBAIKI 14 DES</span></h3>
     <p>Tidak ada satu pun file <code class="inline">*.rules</code> dalam repositori. Semua temuan di atas sangat bergantung pada seberapa ketat rules di console Firebase — dan rules console tidak bisa di-review, tidak masuk code review, dan tidak terlindungi CI.</p>
-    <div class="reco"><strong>Saran:</strong> ekspor rules ke repo sebagai sumber kebenaran, deploy via <code class="inline">firebase deploy --only firestore:rules</code>, dan tambahkan pengujian rules (emulator unit test) untuk path premium dan peran.</div>
+    <div class="reco"><strong>Diperbaiki 14 Des 2026:</strong> <code class="inline">firestore.rules</code> kini ada di repo (fase 1): <code class="inline">access_code/*</code> ditutup total untuk client, koleksi lain meniru perilaku lama dengan TODO fase 2 tertulis (bidan premium/role, statistics per-owner, dst.). Terdaftar di <code class="inline">firebase.json</code>, tervalidasi dry-run. Belum di-deploy — lihat urutan deploy di bagian bawah halaman.</div>
   </article>
 </section>
 
@@ -471,17 +512,17 @@ footer {
   </div>
 
   <article class="finding tinggi">
-    <h3><span class="finding-num">6</span>Crash saat restore hydrated state</h3>
+    <h3><span class="finding-num">6</span>Crash saat restore hydrated state<span class="status-pill fixed">DIPERBAIKI 14 DES</span></h3>
     <p><code class="inline">Riwayat.fromMap</code> melakukan cast keras <code class="inline">as Timestamp</code> dengan <code class="inline">!</code>, padahal <code class="inline">Bumil.toJson</code> menyimpan <code class="inline">tgl_lahir</code> sebagai String ISO-8601. Cache hydrated yang memuat bumil berriwayat akan crash setiap kali aplikasi direstart sampai storage dibersihkan. Pola cast sama tanpa pengaman juga ada di beberapa model lain.</p>
     <div class="refs"><code>lib/data/models/riwayat_model.dart:26,40</code><code>lib/data/models/bumil_model.dart:256</code><code>lib/data/models/persalinan_model.dart</code><code>lib/data/models/access_code_model.dart:33</code><code>lib/data/models/bidan_model.dart:77</code></div>
-    <div class="reco"><strong>Saran:</strong> gunakan pola <code class="inline">Utils.toDateTime</code> (sudah ada dan aman) di semua jalur <code class="inline">fromJson</code>/<code class="inline">fromMap</code>, bukan cast langsung.</div>
+    <div class="reco"><strong>Diperbaiki 14 Des 2026:</strong> semua jalur parsing tanggal model kini lewat <code class="inline">Utils.toDateTime</code> (menerima DateTime/Timestamp/millis/ISO string) dan field wajib diberi fallback — Riwayat, Bumil.fromJson (18 field), Persalinan, Bidan, AccessCode, Kehamilan, Kunjungan. Dikunci test pertama di <code class="inline">test/models/model_serialization_test.dart</code> (5 test hijau). Cache hydrated lama yang "beracun" kini otomatis bisa di-restore tanpa clear storage.</div>
   </article>
 
   <article class="finding tinggi">
-    <h3><span class="finding-num">7</span>Parse respons subscription tanpa null-check, error ditelan</h3>
+    <h3><span class="finding-num">7</span>Parse respons subscription tanpa null-check, error ditelan<span class="status-pill partial">SEBAGIAN</span></h3>
     <p><code class="inline">SubscriptionHelper</code> membaca <code class="inline">data['subscription']['expiry_date']</code> tanpa pemeriksaan null — respons function yang tidak lengkap membuatnya melempar exception, dan seluruh badan dibungkus <code class="inline">catch</code> yang hanya <code class="inline">print</code>, sehingga status premium diam-diam menjadi basi. Selain itu, <code class="inline">packageName</code> Android di-hardcode sementara iOS produksi memakai bundle id berbeda — verifikasi subscription mengirim nama paket yang salah di iOS.</p>
     <div class="refs"><code>lib/common/utility/subscription_helper.dart:24,38-81</code><code>lib/configs/firebase_prod_options.dart:68</code></div>
-    <div class="reco"><strong>Saran:</strong> null-check tiap field respons dan laporkan kegagalan ke state (bukan print); ambil packageName dari <code class="inline">package_info_plus</code> atau FirebaseOptions per platform.</div>
+    <div class="reco"><strong>Diperbaiki sebagian 14 Des 2026:</strong> <code class="inline">SubscriptionHelper.verify</code> kini null-check tiap tahap respons, melaporkan kegagalan, memakai <code class="inline">Bidan.copyWith</code>, dan log hanya via <code class="inline">debugPrint</code>. Masih terbuka: <code class="inline">packageName</code> <code class="inline">'id.ebidan.aos'</code> masih di-hardcode di <code class="inline">subscription_helper.dart:24</code> dan <code class="inline">auth_gate.dart:77</code> — di iOS produksi (bundle id <code class="inline">id.ebidan.ios</code>) verifikasi mengirim nama paket yang salah. Ambil dari <code class="inline">package_info_plus</code>.</div>
   </article>
 
   <article class="finding tinggi">
@@ -578,41 +619,97 @@ footer {
     </span>
   </label>
 
-  <label class="p-item">
-    <input type="checkbox" data-key="p3">
+  <label class="p-item done">
+    <input type="checkbox" data-key="p3" data-default="done" checked>
     <span>
       <span class="p-label">3 · Pindahkan kode akses + trial + premium_until ke satu callable function</span>
-      <span class="p-text">Dan commit <code>firestore.rules</code> ke repo sebagai sumber kebenaran.</span>
+      <span class="p-text">Selesai 14 Des 2026 — callable <code>redeemAccessCode</code> + <code>firestore.rules</code> fase 1 ter-commit (8a8d07e). Keputusan: kode tetap opsional, trial tetap client.</span>
     </span>
   </label>
 
-  <label class="p-item">
-    <input type="checkbox" data-key="p4">
+  <label class="p-item done">
+    <input type="checkbox" data-key="p4" data-default="done" checked>
     <span>
-      <span class="p-label">4 · Tambah cek <code>auth.uid === userId</code> di fungsi subscription</span>
-      <span class="p-text">Dua baris di <code>verify_subscription.js</code> dan <code>save_subscription.js</code>.</span>
+      <span class="p-label">4 · userId fungsi subscription dari auth token</span>
+      <span class="p-text">Selesai 14 Des 2026 (241bfdd) — server mengabaikan userId dari client dan memakai auth.uid; aplikasi versi lama tetap kompatibel.</span>
     </span>
   </label>
 
-  <label class="p-item">
-    <input type="checkbox" data-key="p5">
+  <label class="p-item done">
+    <input type="checkbox" data-key="p5" data-default="done" checked>
     <span>
       <span class="p-label">5 · Perbaiki cast Timestamp di model + null-check SubscriptionHelper</span>
-      <span class="p-text">Menghilangkan crash restore hydrated state dan state premium basi.</span>
+      <span class="p-text">Selesai 14 Des 2026 (ccaf313) — 9 file model/helper diamankan; crash hydrated state hilang.</span>
     </span>
   </label>
 
-  <label class="p-item">
-    <input type="checkbox" data-key="p6">
+  <label class="p-item done">
+    <input type="checkbox" data-key="p6" data-default="done" checked>
     <span>
       <span class="p-label">6 · Mulai direktori test/</span>
-      <span class="p-text">Target pertama: serializer model dan <code>extractFromOcr</code> — di situlah bug paling serius hidup.</span>
+      <span class="p-text">Dimulai 14 Des 2026 (2f0d0f4) — 5 test serializer model hijau. Berikutnya: <code>extractFromOcr</code> dan rules emulator.</span>
     </span>
   </label>
 </section>
 
+
+<!-- ============ TUGAS OPERASIONAL ============ -->
+<section class="priority">
+  <h2>Yang harus Anda lakukan</h2>
+  <p>Tiga pekerjaan kode prioritas sudah selesai dan ter-push (commit 8a8d07e → 2f0d0f4), tapi sebagian baru aktif setelah langkah operasional di bawah ini dijalankan. Urutannya penting.</p>
+
+  <ol class="todo-steps">
+    <li>
+      <strong>Set secret RECALC_SECRET di kedua project</strong>
+      Wajib sebelum deploy functions — deploy akan gagal tanpa ini.
+      <pre>cd functions
+firebase use ebidan-dev  &amp;&amp;  firebase functions:secrets:set RECALC_SECRET
+firebase use ebidan-prod &amp;&amp;  firebase functions:secrets:set RECALC_SECRET</pre>
+    </li>
+    <li>
+      <strong>Deploy semua functions ke project dev</strong>
+      Mengaktifkan: pengaman x-recalc-key (5 endpoint), redeemAccessCode, perbaikan auth.uid subscription.
+      <pre>firebase use ebidan-dev
+firebase deploy --only functions</pre>
+    </li>
+    <li>
+      <strong>Uji di HP dengan flavor dev</strong>
+      Skenario: registrasi dengan kode akses valid · penebusan dua kali (harus ditolak yang kedua) · "lanjut tanpa kode akses" tetap jalan · restart aplikasi tanpa crash (restore hydrated) · pembelian &amp; verifikasi subscription.
+    </li>
+    <li>
+      <strong>Deploy firestore.rules ke dev</strong>
+      Setelah fungsi terbukti jalan — rules menutup akses client ke access_code.
+      <pre>firebase use ebidan-dev
+firebase deploy --only firestore:rules</pre>
+    </li>
+    <li>
+      <strong>Prod: deploy functions + rules hanya setelah rilis baru teradopsi</strong>
+      <span class="warn">Penting:</span> versi aplikasi yang beredar sekarang masih membaca access_code langsung dari client. Kalau rules prod di-deploy duluan, versi lama kehilangan kemampuan menebus kode. Urutan aman: rilis update baru ke Play Store → tunggu adopsi mayoritas → baru deploy rules prod.
+      <pre>firebase use ebidan-prod
+firebase deploy --only functions
+firebase deploy --only firestore:rules   # belakangan</pre>
+    </li>
+    <li>
+      <strong>Verifikasi upload key sebelum rilis berikutnya</strong>
+      Ada dua keystore upload (repo &amp; home). Cocokkan SHA-256 di Play Console (Setup → App signing) dengan key.properties — kalau salah, AAB ditolak saat upload.
+      <pre>keytool -list -v -keystore android/app/upload-keystore.jks | grep SHA256
+# repo: A2:F4:5F:37:...   home: 7C:49:4C:6E:...</pre>
+    </li>
+  </ol>
+
+  <p style="margin-top:1.5rem"><strong style="font-family:'Sora',sans-serif;font-size:.9rem">Pekerjaan kode yang masih mengantre</strong> (urutan saran):</p>
+  <ol class="todo-steps" style="counter-reset:todo">
+    <li><strong>APP_ENV default dev</strong> — gagal-cepat di release build (temuan #8).</li>
+    <li><strong>packageName iOS hardcoded</strong> — ambil dari package_info_plus (sisa temuan #7).</li>
+    <li><strong>Angka totalResti salah</strong> — menghitung ganda pasien multi-risiko; masuk ke statistik &amp; PDF (temuan #10).</li>
+    <li><strong>Hapus foto KTP setelah scan</strong> — frame kamera tertinggal di cache (temuan #9).</li>
+    <li><strong>Field registrasi kosong</strong> — NIP, no HP, desa, alamat praktik dikirim tanpa isi (temuan #11).</li>
+    <li><strong>Rules fase 2</strong> — bidan (premium/role), statistics per-owner, banner read-only (TODO di firestore.rules).</li>
+  </ol>
+</section>
+
 <footer>
-  Review oleh Claude · 14 Desember 2026 · branch <span style="font-family:'JetBrains Mono',monospace">develop</span>, commit 2af9259 · Referensi file:baris mengacu pada kondisi repo saat review.
+  Review oleh Claude · 14 Desember 2026 · branch <span style="font-family:'JetBrains Mono',monospace">develop</span>, commit <span style="font-family:'JetBrains Mono',monospace">2f0d0f4</span> · Pembaruan status &amp; tugas operasional ditambahkan di tanggal yang sama · Referensi file:baris mengacu pada kondisi repo saat review.
 </footer>
 
 </div>
