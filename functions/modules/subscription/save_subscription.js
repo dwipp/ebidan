@@ -7,11 +7,15 @@ export const saveSubscription = onCall(
   { region: REGION }, 
   async (request) => {
   const { data, auth } = request;
-  const { userId, productId, purchaseToken, orderId, platform } = data;
+  const { productId, purchaseToken, orderId, platform } = data;
 
-  if (!auth || !userId) {
+  if (!auth) {
     throw new HttpsError("unauthenticated", "User not authenticated.");
   }
+
+  // Keamanan: userId selalu dari token auth, bukan dari data client —
+  // mencegah user login mana pun menulis dokumen subscription user lain.
+  const userId = auth.uid;
 
   try {
     const userRef = db.collection("bidan").doc(userId);
