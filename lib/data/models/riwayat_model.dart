@@ -1,4 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:ebidan/common/Utils.dart';
 
 class Riwayat {
