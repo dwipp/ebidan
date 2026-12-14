@@ -286,6 +286,7 @@ h1 {
 .status-pill.fixed { background: var(--good-soft); color: var(--good); }
 .status-pill.decided { background: var(--surface-2); color: var(--muted); }
 .status-pill.partial { background: var(--high-soft); color: var(--high); }
+.status-pill.open { background: var(--warn-soft); color: var(--warn); }
 .todo-steps { margin: 1rem 0 0; padding: 0; list-style: none; counter-reset: todo; }
 .todo-steps li {
   counter-increment: todo;
@@ -656,41 +657,41 @@ footer {
 <!-- ============ TUGAS OPERASIONAL ============ -->
 <section class="priority">
   <h2>Yang harus Anda lakukan</h2>
-  <p>Tiga pekerjaan kode prioritas sudah selesai dan ter-push (commit 8a8d07e → 2f0d0f4), tapi sebagian baru aktif setelah langkah operasional di bawah ini dijalankan. Urutannya penting.</p>
+  <p>Tiga pekerjaan kode prioritas sudah selesai dan ter-push (commit 8a8d07e → 2f0d0f4). <strong style="color:var(--good)">Langkah 1–4 sudah dijalankan 14 Des 2026</strong> — dev kini terlindungi penuh. Yang tersisa adalah langkah 5–6 (produksi), detail lengkapnya di halaman <em>Checklist Production</em>.</p>
 
   <ol class="todo-steps">
     <li>
-      <strong>Set secret RECALC_SECRET di kedua project</strong>
+      <strong>Set secret RECALC_SECRET di kedua project</strong><span class="status-pill fixed" style="margin-left:.45rem">SELESAI</span>
       Wajib sebelum deploy functions — deploy akan gagal tanpa ini.
       <pre>cd functions
 firebase use ebidan-dev  &amp;&amp;  firebase functions:secrets:set RECALC_SECRET
 firebase use ebidan-prod &amp;&amp;  firebase functions:secrets:set RECALC_SECRET</pre>
     </li>
     <li>
-      <strong>Deploy semua functions ke project dev</strong>
+      <strong>Deploy semua functions ke project dev</strong><span class="status-pill fixed" style="margin-left:.45rem">SELESAI</span>
       Mengaktifkan: pengaman x-recalc-key (5 endpoint), redeemAccessCode, perbaikan auth.uid subscription.
       <pre>firebase use ebidan-dev
 firebase deploy --only functions</pre>
     </li>
     <li>
-      <strong>Uji di HP dengan flavor dev</strong>
+      <strong>Uji di HP dengan flavor dev</strong><span class="status-pill fixed" style="margin-left:.45rem">SELESAI</span>
       Skenario: registrasi dengan kode akses valid · penebusan dua kali (harus ditolak yang kedua) · "lanjut tanpa kode akses" tetap jalan · restart aplikasi tanpa crash (restore hydrated) · pembelian &amp; verifikasi subscription.
     </li>
     <li>
-      <strong>Deploy firestore.rules ke dev</strong>
+      <strong>Deploy firestore.rules ke dev</strong><span class="status-pill fixed" style="margin-left:.45rem">SELESAI</span>
       Setelah fungsi terbukti jalan — rules menutup akses client ke access_code.
       <pre>firebase use ebidan-dev
 firebase deploy --only firestore:rules</pre>
     </li>
     <li>
-      <strong>Prod: deploy functions + rules hanya setelah rilis baru teradopsi</strong>
+      <strong>Prod: deploy functions + rules hanya setelah rilis baru teradopsi</strong><span class="status-pill open" style="margin-left:.45rem">MENUNGGU</span>
       <span class="warn">Penting:</span> versi aplikasi yang beredar sekarang masih membaca access_code langsung dari client. Kalau rules prod di-deploy duluan, versi lama kehilangan kemampuan menebus kode. Urutan aman: rilis update baru ke Play Store → tunggu adopsi mayoritas → baru deploy rules prod.
       <pre>firebase use ebidan-prod
 firebase deploy --only functions
 firebase deploy --only firestore:rules   # belakangan</pre>
     </li>
     <li>
-      <strong>Verifikasi upload key sebelum rilis berikutnya</strong>
+      <strong>Verifikasi upload key sebelum rilis berikutnya</strong><span class="status-pill open" style="margin-left:.45rem">BELUM</span>
       Ada dua keystore upload (repo &amp; home). Cocokkan SHA-256 di Play Console (Setup → App signing) dengan key.properties — kalau salah, AAB ditolak saat upload.
       <pre>keytool -list -v -keystore android/app/upload-keystore.jks | grep SHA256
 # repo: A2:F4:5F:37:...   home: 7C:49:4C:6E:...</pre>
