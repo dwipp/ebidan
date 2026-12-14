@@ -1,0 +1,663 @@
+<title>Review ebidan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Laporan hasil review proyek ebidan — aplikasi Flutter untuk bidan dengan backend Firebase. Berisi temuan keamanan, stabilitas, dan kualitas kode yang diperingkat dari kritis hingga sedang, lengkap dengan referensi file dan baris, daftar hal yang sudah baik, serta enam langkah perbaikan prioritas yang bisa dicentang.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+
+<style>
+/* ============ Design plan ============
+   Laporan teknis untuk engineer: tenang, terstruktur, mudah discan.
+   Palet: netral hijau-klinis dengan aksen teal tua; warna semantik
+   (merah/amber/kuning) khusus untuk tingkat keparahan temuan.
+   Type: Sora (judul), Inter (isi), JetBrains Mono (referensi kode).
+   Layout: satu kolom membaca (maks 760px), kartu temuan per severity,
+   ringkasan hitung di atas, checklist prioritas interaktif di bawah.
+   ==================================== */
+:root {
+  --bg: #f4f6f4;
+  --surface: #ffffff;
+  --surface-2: #e9ede9;
+  --fg: #1c221f;
+  --muted: #5d6a63;
+  --line: #d6ddd6;
+  --accent: #0d6e58;
+  --accent-soft: #dcebe4;
+  --crit: #b3382e;
+  --crit-soft: #f7e3e0;
+  --high: #a35a10;
+  --high-soft: #f6e9d6;
+  --med: #7d6b12;
+  --med-soft: #f1ecd2;
+  --good: #22683f;
+  --good-soft: #e0eee4;
+  --shadow: 0 1px 2px rgba(28, 34, 31, .05), 0 4px 14px rgba(28, 34, 31, .05);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #131815;
+    --surface: #1b211d;
+    --surface-2: #242c27;
+    --fg: #e7ece8;
+    --muted: #9aa8a0;
+    --line: #2e3732;
+    --accent: #4cc2a0;
+    --accent-soft: #1d332b;
+    --crit: #e8847a;
+    --crit-soft: #3a221f;
+    --high: #e3a95e;
+    --high-soft: #362c1c;
+    --med: #cfbc5d;
+    --med-soft: #322d18;
+    --good: #7cc79b;
+    --good-soft: #1e3227;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 4px 14px rgba(0, 0, 0, .25);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #131815;
+  --surface: #1b211d;
+  --surface-2: #242c27;
+  --fg: #e7ece8;
+  --muted: #9aa8a0;
+  --line: #2e3732;
+  --accent: #4cc2a0;
+  --accent-soft: #1d332b;
+  --crit: #e8847a;
+  --crit-soft: #3a221f;
+  --high: #e3a95e;
+  --high-soft: #362c1c;
+  --med: #cfbc5d;
+  --med-soft: #322d18;
+  --good: #7cc79b;
+  --good-soft: #1e3227;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 4px 14px rgba(0, 0, 0, .25);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: "Inter", system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.65;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 760px; margin: 0 auto; padding-block: 2.5rem 4rem; }
+
+/* ---------- header ---------- */
+.masthead {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 1.75rem;
+  margin-bottom: 1.5rem;
+}
+.eyebrow {
+  font-family: "JetBrains Mono", monospace;
+  font-size: .72rem;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin: 0 0 .75rem;
+}
+h1 {
+  font-family: "Sora", sans-serif;
+  font-weight: 700;
+  font-size: clamp(1.7rem, 5vw, 2.3rem);
+  line-height: 1.15;
+  margin: 0 0 .9rem;
+  text-wrap: balance;
+}
+.lede { color: var(--muted); max-width: 60ch; margin: 0; }
+.meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin-top: 1.25rem;
+}
+.meta-chip {
+  font-family: "JetBrains Mono", monospace;
+  font-size: .72rem;
+  color: var(--muted);
+  background: var(--surface-2);
+  border-radius: 6px;
+  padding: .3rem .6rem;
+  white-space: nowrap;
+}
+
+/* ---------- ringkasan hitung ---------- */
+.counts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: .75rem;
+  margin: 1.75rem 0;
+}
+.count-tile {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--line);
+  border-radius: 10px;
+  padding: .9rem 1rem;
+  box-shadow: var(--shadow);
+}
+.count-tile[data-sev="kritis"]  { border-top-color: var(--crit); }
+.count-tile[data-sev="tinggi"]  { border-top-color: var(--high); }
+.count-tile[data-sev="sedang"]  { border-top-color: var(--med); }
+.count-num {
+  font-family: "Sora", sans-serif;
+  font-weight: 700;
+  font-size: 1.9rem;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.count-tile[data-sev="kritis"] .count-num { color: var(--crit); }
+.count-tile[data-sev="tinggi"] .count-num { color: var(--high); }
+.count-tile[data-sev="sedang"] .count-num { color: var(--med); }
+.count-label { font-size: .8rem; color: var(--muted); }
+
+/* ---------- filter ---------- */
+.filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin-bottom: 2rem;
+}
+.filter-btn {
+  font: inherit;
+  font-size: .82rem;
+  font-weight: 500;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: .35rem .95rem;
+  cursor: pointer;
+}
+.filter-btn:hover { border-color: var(--accent); color: var(--fg); }
+.filter-btn[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.filter-btn:focus-visible, .check:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- seksi temuan ---------- */
+.sev-section { margin-bottom: 2.5rem; }
+.sev-section[hidden] { display: none; }
+.sev-head {
+  display: flex;
+  align-items: baseline;
+  gap: .75rem;
+  margin-bottom: 1rem;
+}
+.sev-head h2 {
+  font-family: "Sora", sans-serif;
+  font-weight: 600;
+  font-size: 1.15rem;
+  margin: 0;
+}
+.sev-dot {
+  width: .65rem;
+  height: .65rem;
+  border-radius: 50%;
+  flex: none;
+  align-self: center;
+}
+.sev-note { color: var(--muted); font-size: .82rem; }
+
+.finding {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 1.1rem 1.2rem;
+  margin-bottom: .9rem;
+  box-shadow: var(--shadow);
+}
+.finding h3 {
+  font-family: "Sora", sans-serif;
+  font-weight: 600;
+  font-size: 1rem;
+  line-height: 1.4;
+  margin: 0 0 .55rem;
+  padding-left: 2.2rem;
+  position: relative;
+}
+.finding-num {
+  position: absolute;
+  left: 0;
+  top: .1em;
+  font-family: "JetBrains Mono", monospace;
+  font-size: .72rem;
+  font-weight: 500;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.kritis .finding-num { background: var(--crit-soft); color: var(--crit); }
+.tinggi .finding-num { background: var(--high-soft); color: var(--high); }
+.sedang .finding-num { background: var(--med-soft); color: var(--med); }
+.finding p { margin: 0 0 .6rem; font-size: .9rem; }
+.finding p:last-of-type { margin-bottom: 0; }
+.refs {
+  font-family: "JetBrains Mono", monospace;
+  font-size: .74rem;
+  color: var(--muted);
+  margin-top: .7rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+}
+.refs code {
+  background: var(--surface-2);
+  border-radius: 5px;
+  padding: .15rem .45rem;
+  white-space: nowrap;
+}
+.reco {
+  font-size: .86rem;
+  border-left: 3px solid var(--accent);
+  background: var(--accent-soft);
+  border-radius: 0 8px 8px 0;
+  padding: .55rem .8rem;
+  margin-top: .7rem;
+}
+.reco strong { color: var(--accent); }
+.status-pill {
+  display: inline-block;
+  font-family: "JetBrains Mono", monospace;
+  font-size: .66rem;
+  font-weight: 500;
+  letter-spacing: .05em;
+  border-radius: 999px;
+  padding: .14rem .55rem;
+  vertical-align: middle;
+  margin-left: .45rem;
+  white-space: nowrap;
+}
+.status-pill.fixed { background: var(--good-soft); color: var(--good); }
+.status-pill.decided { background: var(--surface-2); color: var(--muted); }
+code.inline {
+  font-family: "JetBrains Mono", monospace;
+  font-size: .82em;
+  background: var(--surface-2);
+  border-radius: 5px;
+  padding: .08em .35em;
+}
+
+/* ---------- yang sudah baik ---------- */
+.good-box {
+  background: var(--good-soft);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 1.1rem 1.2rem;
+  margin-bottom: 2.5rem;
+}
+.good-box h2 {
+  font-family: "Sora", sans-serif;
+  font-weight: 600;
+  font-size: 1.05rem;
+  color: var(--good);
+  margin: 0 0 .6rem;
+}
+.good-box ul { margin: 0; padding-left: 1.1rem; }
+.good-box li { font-size: .88rem; margin-bottom: .35rem; }
+.good-box li:last-child { margin-bottom: 0; }
+
+/* ---------- prioritas ---------- */
+.priority h2 {
+  font-family: "Sora", sans-serif;
+  font-weight: 600;
+  font-size: 1.15rem;
+  margin: 0 0 .4rem;
+}
+.priority > p { color: var(--muted); font-size: .88rem; margin: 0 0 1rem; }
+.p-item {
+  display: flex;
+  gap: .8rem;
+  align-items: flex-start;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: .85rem 1rem;
+  margin-bottom: .6rem;
+  box-shadow: var(--shadow);
+  transition: opacity .2s ease;
+}
+.p-item.done { opacity: .55; }
+.p-item.done .p-text { text-decoration: line-through; }
+.p-item input[type="checkbox"] {
+  appearance: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+  margin: .15rem 0 0;
+  border: 2px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  cursor: pointer;
+  display: grid;
+  place-content: center;
+}
+.p-item input[type="checkbox"]:checked {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.p-item input[type="checkbox"]:checked::after {
+  content: "";
+  width: .6rem;
+  height: .35rem;
+  border-left: 2px solid #fff;
+  border-bottom: 2px solid #fff;
+  transform: rotate(-45deg) translateY(-1px);
+}
+.p-label {
+  font-family: "Sora", sans-serif;
+  font-weight: 600;
+  font-size: .88rem;
+  display: block;
+}
+.p-text { font-size: .85rem; color: var(--muted); }
+.p-text code { font-family: "JetBrains Mono", monospace; font-size: .8em; }
+
+footer {
+  margin-top: 3rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: .78rem;
+}
+
+@media (max-width: 480px) {
+  .counts { gap: .5rem; }
+  .count-num { font-size: 1.5rem; }
+  .finding { padding: .95rem 1rem; }
+}
+</style>
+
+<div class="wrap">
+
+<header class="masthead">
+  <p class="eyebrow">Laporan Review · 14 Desember 2026</p>
+  <h1>Review Proyek ebidan</h1>
+  <p class="lede">Pemeriksaan menyeluruh atas aplikasi Flutter (sisi client) dan Cloud Functions (sisi backend): keamanan, stabilitas, privasi data pasien, dan kualitas kode. Temuan diperingkat dari kritis ke sedang, tiap temuan menyertai lokasi file dan saran perbaikan.</p>
+  <div class="meta-row">
+    <span class="meta-chip">v0.16.0+26 · branch develop</span>
+    <span class="meta-chip">156 file Dart · ±24 ribu baris</span>
+    <span class="meta-chip">20 Cloud Functions (Node 22)</span>
+    <span class="meta-chip">flutter analyze: 0 error</span>
+  </div>
+</header>
+
+<div class="counts" aria-label="Ringkasan jumlah temuan">
+  <div class="count-tile" data-sev="kritis">
+    <div class="count-num">5</div>
+    <div class="count-label">Kritis — keamanan</div>
+  </div>
+  <div class="count-tile" data-sev="tinggi">
+    <div class="count-num">3</div>
+    <div class="count-label">Tinggi — stabilitas</div>
+  </div>
+  <div class="count-tile" data-sev="sedang">
+    <div class="count-num">7</div>
+    <div class="count-label">Sedang — privasi &amp; kualitas</div>
+  </div>
+</div>
+
+<div class="filter-row" role="group" aria-label="Filter temuan per tingkat">
+  <button class="filter-btn" data-filter="all" aria-pressed="true">Semua</button>
+  <button class="filter-btn" data-filter="kritis" aria-pressed="false">Kritis</button>
+  <button class="filter-btn" data-filter="tinggi" aria-pressed="false">Tinggi</button>
+  <button class="filter-btn" data-filter="sedang" aria-pressed="false">Sedang</button>
+</div>
+
+<!-- ============ KRITIS ============ -->
+<section class="sev-section" data-sev="kritis">
+  <div class="sev-head">
+    <span class="sev-dot" style="background:var(--crit)"></span>
+    <h2>Kritis — keamanan</h2>
+    <span class="sev-note">perbaiki sebelum rilis berikutnya</span>
+  </div>
+
+  <article class="finding kritis">
+    <h3><span class="finding-num">1</span>4 endpoint <code class="inline">recalculate</code> tanpa autentikasi<span class="status-pill fixed">DIPERBAIKI 14 DES</span></h3>
+    <p>Keempat fungsi rekalkulasi statistik terdaftar sebagai <code class="inline">onRequest</code> polos tanpa cek kredensial apa pun. Siapa pun yang mengetahui URL-nya bisa menulis ulang dokumen <code class="inline">statistics/*</code> di seluruh database produksi — dan URL function publik mudah ditemukan.</p>
+    <div class="refs"><code>functions/modules/bumil/recalculate_bumil.js:16</code><code>kunjungan/recalculate_kunjungan.js:7</code><code>kehamilan/recalculate_kehamilan.js:7</code><code>persalinan/recalculate_persalinan.js:7</code></div>
+    <div class="reco"><strong>Diperbaiki 14 Des 2026:</strong> semua endpoint kini menolak request tanpa header <code class="inline">x-recalc-key</code> yang cocok dengan secret <code class="inline">RECALC_SECRET</code> (dibandingkan timing-safe, modul <code class="inline">functions/modules/recalc_auth.js</code>). Sebelum deploy, set secret-nya per project: <code class="inline">firebase functions:secrets:set RECALC_SECRET</code>. Panggil dengan <code class="inline">curl -H "x-recalc-key: &lt;secret&gt;" &lt;url&gt;</code>.</div>
+  </article>
+
+  <article class="finding kritis">
+    <h3><span class="finding-num">2</span>Kredensial reviewer dikirim ke semua client via Remote Config<span class="status-pill decided">DIPERTAHANKAN</span></h3>
+    <p>Email dan password akun reviewer disimpan di Remote Config dan dipakai langsung untuk <code class="inline">signInWithEmailAndPassword</code> dari client. Remote Config bersifat publik — nilainya terkirim ke setiap instalasi aplikasi dan mudah diekstrak dari jaringan atau APK. UI pemicunya (10 tap cepat pada logo) ikut ter-shipping di build release, hanya dimatikan oleh flag.</p>
+    <div class="refs"><code>lib/common/utility/remote_config_helper.dart:40-41</code><code>lib/state_management/auth/cubit/login_cubit.dart:91-95</code><code>lib/presentation/screens/auth/secret_login_reviewer.dart:18-36</code></div>
+    <div class="reco"><strong>Keputusan 14 Des 2026:</strong> kredensial dipertahankan — akun ini memang khusus untuk Play Store reviewer. Risiko yang diterima: kredensial itu dapat diekstrak siapa pun, jadi pastikan akun reviewer hanya punya akses minimal (tanpa data sensitif), dan tetap bungkus <code class="inline">signInForReviewer</code> dengan try/catch agar password salah tidak melempar exception tak tertangani.</div>
+  </article>
+
+  <article class="finding kritis">
+    <h3><span class="finding-num">3</span>Kode akses sepenuhnya client-side dan bisa dilewati</h3>
+    <p>Fitur kode akses (registrasi terbaru) divalidasi sepenuhnya di client: <code class="inline">redeemAccessCode</code> membaca dan menulis Firestore langsung, termasuk menulis <code class="inline">premium_until</code> sendiri. ID dokumen sama dengan kode aksesnya, sehingga siapa pun dengan akses baca bisa mengenumerasi semua kode valid beserta kuotanya. Cek pemakaian per-user berada di luar transaksi, jadi submit ganda menambah <code class="inline">redeemed_count</code> dua kali. Terburuk: dialog kegagalan pengecekan menyediakan tombol "lanjut tanpa kode akses", dan field kosong langsung melewati pengecekan — kode akses saat ini bersifat dekoratif.</p>
+    <div class="refs"><code>lib/state_management/access_code/cubit/access_code_cubit.dart:29-108</code><code>lib/state_management/access_code/cubit/check_access_code_cubit.dart:27-73</code><code>lib/presentation/screens/auth/register.dart:90-168</code></div>
+    <div class="reco"><strong>Saran:</strong> satu callable Cloud Function yang memvalidasi kode dan menulis <code class="inline">premium_until</code> secara server-side; simpan kode dengan hashing; Firestore rules hanya mengizinkan function yang menulis field premium.</div>
+  </article>
+
+  <article class="finding kritis">
+    <h3><span class="finding-num">4</span>Registrasi menulis <code class="inline">role</code>, <code class="inline">active</code>, dan trial premium dari client</h3>
+    <p>Proses registrasi menulis seluruh profil bidan — termasuk <code class="inline">role</code> yang berasal dari parameter client dan <code class="inline">active: true</code> — plus trial premium 30 hari tanpa syarat. Client yang dimodifikasi bisa mengangkat dirinya menjadi koordinator. Terkait: <code class="inline">verifySubscription</code> dan <code class="inline">saveSubscription</code> hanya memeriksa <code class="inline">!auth</code> tetapi tidak memeriksa <code class="inline">auth.uid === userId</code>, sehingga pengguna mana pun bisa menulis dokumen subscription pengguna lain.</p>
+    <div class="refs"><code>lib/state_management/auth/cubit/register_cubit.dart:129-153</code><code>functions/modules/subscription/verify_subscription.js:20</code><code>functions/modules/subscription/save_subscription.js:12</code></div>
+    <div class="reco"><strong>Saran:</strong> <code>role</code> dan status aktif ditetapkan server; tambahkan <code class="inline">auth.uid === userId</code> di kedua fungsi subscription; trial di-handle function, bukan client.</div>
+  </article>
+
+  <article class="finding kritis">
+    <h3><span class="finding-num">5</span>Firestore rules tidak ada di repo</h3>
+    <p>Tidak ada satu pun file <code class="inline">*.rules</code> dalam repositori. Semua temuan di atas sangat bergantung pada seberapa ketat rules di console Firebase — dan rules console tidak bisa di-review, tidak masuk code review, dan tidak terlindungi CI.</p>
+    <div class="reco"><strong>Saran:</strong> ekspor rules ke repo sebagai sumber kebenaran, deploy via <code class="inline">firebase deploy --only firestore:rules</code>, dan tambahkan pengujian rules (emulator unit test) untuk path premium dan peran.</div>
+  </article>
+</section>
+
+<!-- ============ TINGGI ============ -->
+<section class="sev-section" data-sev="tinggi">
+  <div class="sev-head">
+    <span class="sev-dot" style="background:var(--high)"></span>
+    <h2>Tinggi — stabilitas</h2>
+    <span class="sev-note">menyebabkan crash atau state rusak</span>
+  </div>
+
+  <article class="finding tinggi">
+    <h3><span class="finding-num">6</span>Crash saat restore hydrated state</h3>
+    <p><code class="inline">Riwayat.fromMap</code> melakukan cast keras <code class="inline">as Timestamp</code> dengan <code class="inline">!</code>, padahal <code class="inline">Bumil.toJson</code> menyimpan <code class="inline">tgl_lahir</code> sebagai String ISO-8601. Cache hydrated yang memuat bumil berriwayat akan crash setiap kali aplikasi direstart sampai storage dibersihkan. Pola cast sama tanpa pengaman juga ada di beberapa model lain.</p>
+    <div class="refs"><code>lib/data/models/riwayat_model.dart:26,40</code><code>lib/data/models/bumil_model.dart:256</code><code>lib/data/models/persalinan_model.dart</code><code>lib/data/models/access_code_model.dart:33</code><code>lib/data/models/bidan_model.dart:77</code></div>
+    <div class="reco"><strong>Saran:</strong> gunakan pola <code class="inline">Utils.toDateTime</code> (sudah ada dan aman) di semua jalur <code class="inline">fromJson</code>/<code class="inline">fromMap</code>, bukan cast langsung.</div>
+  </article>
+
+  <article class="finding tinggi">
+    <h3><span class="finding-num">7</span>Parse respons subscription tanpa null-check, error ditelan</h3>
+    <p><code class="inline">SubscriptionHelper</code> membaca <code class="inline">data['subscription']['expiry_date']</code> tanpa pemeriksaan null — respons function yang tidak lengkap membuatnya melempar exception, dan seluruh badan dibungkus <code class="inline">catch</code> yang hanya <code class="inline">print</code>, sehingga status premium diam-diam menjadi basi. Selain itu, <code class="inline">packageName</code> Android di-hardcode sementara iOS produksi memakai bundle id berbeda — verifikasi subscription mengirim nama paket yang salah di iOS.</p>
+    <div class="refs"><code>lib/common/utility/subscription_helper.dart:24,38-81</code><code>lib/configs/firebase_prod_options.dart:68</code></div>
+    <div class="reco"><strong>Saran:</strong> null-check tiap field respons dan laporkan kegagalan ke state (bukan print); ambil packageName dari <code class="inline">package_info_plus</code> atau FirebaseOptions per platform.</div>
+  </article>
+
+  <article class="finding tinggi">
+    <h3><span class="finding-num">8</span><code class="inline">APP_ENV</code> default ke dev</h3>
+    <p>Build release tanpa <code class="inline">--dart-define=APP_ENV=prod</code> diam-diam menunjuk ke project Firebase dev. Tidak ada assertion pencegah di startup, dan fallback <code class="inline">kReleaseMode</code> yang lebih aman justru dalam keadaan dikomentari.</p>
+    <div class="refs"><code>lib/configs/env.dart:4,16-24</code></div>
+    <div class="reco"><strong>Saran:</strong> gagal-cepat: jika <code class="inline">kReleaseMode</code> dan <code class="inline">APP_ENV != 'prod'</code>, lempar error di <code class="inline">main()</code> sebelum inisialisasi Firebase.</div>
+  </article>
+</section>
+
+<!-- ============ SEDANG ============ -->
+<section class="sev-section" data-sev="sedang">
+  <div class="sev-head">
+    <span class="sev-dot" style="background:var(--med)"></span>
+    <h2>Sedang — privasi &amp; kualitas</h2>
+    <span class="sev-note">data pasien, angka statistik, maintainability</span>
+  </div>
+
+  <article class="finding sedang">
+    <h3><span class="finding-num">9</span>Foto hasil scan KTP tidak pernah dihapus</h3>
+    <p>Kabar baik: OCR berjalan sepenuhnya on-device dan tidak ada SDK analytics/crash reporting di aplikasi. Namun foto hasil <code class="inline">takePicture</code> tidak pernah dihapus — saat deteksi kartu gagal, frame kamera yang memuat seluruh KTP tertinggal di direktori cache tanpa batas waktu. Debug log juga mencetak NIK, nama, dan alamat lengkap, serta token FCM dicetak tanpa penjagaan.</p>
+    <div class="refs"><code>lib/presentation/widgets/ktp_camera.dart:124-150</code><code>lib/common/utility/ktp_extractor.dart:356-377</code><code>lib/configs/auth_gate.dart:54</code></div>
+    <div class="reco"><strong>Saran:</strong> hapus kedua file foto di blok <code class="inline">finally</code> setelah ekstraksi, dan bungkus semua log PII dengan <code class="inline">kDebugMode</code> (terdapat 108 panggilan <code class="inline">print</code> di <code class="inline">lib/</code>).</div>
+  </article>
+
+  <article class="finding sedang">
+    <h3><span class="finding-num">10</span>Angka <code class="inline">totalResti</code> diketahui salah dan tetap dipakai</h3>
+    <p>Komentar di kode sendiri mengakui perhitungannya salah: total resti menjumlah 13 counter risiko sehingga pasien dengan beberapa faktor risiko terhitung ganda — padahal seharusnya dihitung dari jumlah pasien berisiko tinggi. Angka ini masuk ke layar statistik dan laporan PDF. Perlu diverifikasi juga: <code class="inline">statisticRiwayat</code> menghitung keguguran/mati ('mati') sebagai <code class="inline">para</code>.</p>
+    <div class="refs"><code>lib/data/models/statistic_model.dart:197-214</code><code>lib/common/utility/pdf_helper.dart:205</code><code>lib/data/models/bumil_model.dart:280-303</code></div>
+  </article>
+
+  <article class="finding sedang">
+    <h3><span class="finding-num">11</span>Data registrasi terkirim kosong secara permanen</h3>
+    <p>Form registrasi hanya menampilkan Nama, Email, Role, Kategori, dan Kode Akses, tetapi <code class="inline">submitForm</code> tetap mengirim NIP, nomor HP, desa, dan alamat praktik dari controller yang tidak pernah di-attach ke field mana pun — datanya kosong selamanya. Fungsi pencarian puskesmas kini tidak terjangkau dari UI mana pun (dead code).</p>
+    <div class="refs"><code>lib/presentation/screens/auth/register.dart:240-300,376-384</code><code>lib/state_management/auth/cubit/register_cubit.dart:49-101</code></div>
+  </article>
+
+  <article class="finding sedang">
+    <h3><span class="finding-num">12</span>Kamera KTP tidak tahan perangkat tanpa kamera belakang</h3>
+    <p><code class="inline">firstWhere</code> tanpa <code class="inline">orElse</code> melempar <code class="inline">StateError</code> di perangkat tanpa kamera belakang; inisialisasi kamera tanpa try/catch dan <code class="inline">setState</code> setelah <code class="inline">await</code> tanpa cek <code class="inline">mounted</code> — izin kamera ditolak berujung spinner abadi.</p>
+    <div class="refs"><code>lib/presentation/widgets/ktp_camera.dart:31-48,127-148</code></div>
+  </article>
+
+  <article class="finding sedang">
+    <h3><span class="finding-num">13</span>Cubit global terdaftar dua kali</h3>
+    <p><code class="inline">StatisticCubit</code> dan <code class="inline">ConnectivityCubit</code> masing-masing di-provide dua kali di daftar provider global. Instance pertama menjadi orphan namun tetap hidup — listener konektivitas pertama tidak pernah ditutup — dan tidak jelas instance mana yang diambil <code class="inline">context.read</code>.</p>
+    <div class="refs"><code>lib/state_management/bloc_providers.dart:50,99-105</code></div>
+  </article>
+
+  <article class="finding sedang">
+    <h3><span class="finding-num">14</span>Side effect Firestore di dalam <code class="inline">build()</code></h3>
+    <p>Layar home memanggil enam fetch/clear cubit di dalam <code class="inline">build()</code>, sehingga membaca Firestore berulang pada setiap rebuild (keyboard muncul, snackbar, dll.). Sebaiknya dipindah ke <code class="inline">initState</code> atau listener.</p>
+    <div class="refs"><code>lib/presentation/screens/home.dart:108-119</code></div>
+  </article>
+
+  <article class="finding sedang">
+    <h3><span class="finding-num">15</span>Beban maintainability: tanpa test, layar duplikat, l10n mati</h3>
+    <p>Tidak ada satu pun test di repo — padahal parser OCR <code class="inline">extractFromOcr</code> dan serializer model sangat mudah di-unit-test dan justru menampung bug paling serius. Pasangan layar add/edit hampir identik (masing-masing 300–690 baris, sudah drift: 18 vs 16 validator) sehingga tiap penambahan field harus dilakukan dua kali. <code class="inline">intl</code> dan <code class="inline">flutter_localizations</code> terdaftar tapi tidak ada file .arb — semua string hardcode bahasa Indonesia, dan locale <code class="inline">en</code> di daftar tidak pernah bisa terpilih. <code class="inline">analysis_options.yaml</code> hanya satu baris, tanpa <code class="inline">avoid_print</code> maupun <code class="inline">use_build_context_synchronously</code>.</p>
+    <div class="refs"><code>analysis_options.yaml</code><code>lib/presentation/screens/mode_bidan/bumil/add_bumil.dart (686)</code><code>lib/main.dart:106-113</code></div>
+  </article>
+</section>
+
+<!-- ============ YANG SUDAH BAIK ============ -->
+<div class="good-box">
+  <h2>Yang sudah baik</h2>
+  <ul>
+    <li>OCR KTP berjalan sepenuhnya on-device — data identitas tidak dikirim ke backend mana pun.</li>
+    <li>Pembelian subscription diverifikasi server-side lewat callable function + RTDN — jalur yang benar.</li>
+    <li>Counter statistik increment/decrement memakai transaksi Firestore.</li>
+    <li>Service account JSON dan keystore Android tidak masuk git (gitignore benar); <code class="inline">.env</code> functions hanya berisi <code class="inline">APP_ENV</code>.</li>
+    <li><code class="inline">flutter analyze</code> bersih: 0 error, 0 warning.</li>
+    <li>Logout membersihkan topik FCM dan state hydrated dengan benar.</li>
+  </ul>
+</div>
+
+<!-- ============ PRIORITAS ============ -->
+<section class="priority">
+  <h2>Enam langkah perbaikan prioritas</h2>
+  <p>Urutan yang disarankan, dari paling mendesak. Centang untuk mencatat progres — catatan tersimpan di peramban ini.</p>
+
+  <label class="p-item done">
+    <span class="status-pill decided" style="margin-top:.25rem;margin-left:.1rem">KEPUTUSAN</span>
+    <span>
+      <span class="p-label">1 · Kredensial reviewer — dipertahankan</span>
+      <span class="p-text">Akun ini memang khusus Play Store reviewer, jadi tidak dirotasi. Riskonya dievaluasi dan diterima; pastikan akun hanya punya akses minimal.</span>
+    </span>
+  </label>
+
+  <label class="p-item done">
+    <input type="checkbox" data-key="p2" data-default="done" checked>
+    <span>
+      <span class="p-label">2 · Kunci 4 endpoint recalculate</span>
+      <span class="p-text">Selesai 14 Des 2026 — kini membutuhkan header <code>x-recalc-key</code> yang cocok dengan secret <code>RECALC_SECRET</code> (functions/modules/recalc_auth.js). Jangan lupa <code>firebase functions:secrets:set RECALC_SECRET</code> di dev dan prod sebelum deploy.</span>
+    </span>
+  </label>
+
+  <label class="p-item">
+    <input type="checkbox" data-key="p3">
+    <span>
+      <span class="p-label">3 · Pindahkan kode akses + trial + premium_until ke satu callable function</span>
+      <span class="p-text">Dan commit <code>firestore.rules</code> ke repo sebagai sumber kebenaran.</span>
+    </span>
+  </label>
+
+  <label class="p-item">
+    <input type="checkbox" data-key="p4">
+    <span>
+      <span class="p-label">4 · Tambah cek <code>auth.uid === userId</code> di fungsi subscription</span>
+      <span class="p-text">Dua baris di <code>verify_subscription.js</code> dan <code>save_subscription.js</code>.</span>
+    </span>
+  </label>
+
+  <label class="p-item">
+    <input type="checkbox" data-key="p5">
+    <span>
+      <span class="p-label">5 · Perbaiki cast Timestamp di model + null-check SubscriptionHelper</span>
+      <span class="p-text">Menghilangkan crash restore hydrated state dan state premium basi.</span>
+    </span>
+  </label>
+
+  <label class="p-item">
+    <input type="checkbox" data-key="p6">
+    <span>
+      <span class="p-label">6 · Mulai direktori test/</span>
+      <span class="p-text">Target pertama: serializer model dan <code>extractFromOcr</code> — di situlah bug paling serius hidup.</span>
+    </span>
+  </label>
+</section>
+
+<footer>
+  Review oleh Claude · 14 Desember 2026 · branch <span style="font-family:'JetBrains Mono',monospace">develop</span>, commit 2af9259 · Referensi file:baris mengacu pada kondisi repo saat review.
+</footer>
+
+</div>
+
+<script>
+(function () {
+  // ---- filter per tingkat keparahan ----
+  var buttons = document.querySelectorAll(".filter-btn");
+  var sections = document.querySelectorAll(".sev-section");
+  buttons.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var f = btn.dataset.filter;
+      buttons.forEach(function (b) {
+        b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+      });
+      sections.forEach(function (s) {
+        s.hidden = f !== "all" && s.dataset.sev !== f;
+      });
+    });
+  });
+
+  // ---- checklist prioritas (localStorage, per-viewer) ----
+  var KEY = "ebidan-review-prioritas";
+  function load() {
+    try { return JSON.parse(localStorage.getItem(KEY)) || {}; }
+    catch (e) { return {}; }
+  }
+  function save(obj) {
+    try { localStorage.setItem(KEY, JSON.stringify(obj)); } catch (e) {}
+  }
+  var saved = load();
+  document.querySelectorAll('.p-item input[type="checkbox"]').forEach(function (cb) {
+    var item = cb.closest(".p-item");
+    var isDone = typeof saved[cb.dataset.key] === "boolean"
+      ? saved[cb.dataset.key]
+      : cb.dataset.default === "done";
+    if (isDone) {
+      cb.checked = true;
+      item.classList.add("done");
+    }
+    cb.addEventListener("change", function () {
+      saved[cb.dataset.key] = cb.checked;
+      save(saved);
+      item.classList.toggle("done", cb.checked);
+    });
+  });
+})();
+</script>
