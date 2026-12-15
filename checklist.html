@@ -337,7 +337,7 @@ footer {
   <div class="meta-row">
     <span class="meta-chip">branch develop</span>
     <span class="meta-chip">dev: terlindungi penuh &amp; teruji</span>
-    <span class="meta-chip">15 temuan · 4 selesai · 4 sebagian · 6 terbuka</span>
+    <span class="meta-chip">16 temuan · 6 selesai · 3 sebagian · 6 terbuka</span>
     <span class="meta-chip">halaman pasangan: production-checklist-ebidan.html</span>
   </div>
 </header>
@@ -346,22 +346,22 @@ footer {
 <h2>Status saat ini</h2>
 <div class="status-grid">
   <div class="status-tile t-done">
-    <div class="status-label">Tahap dev</div>
+    <div class="status-label">Dev &amp; CI</div>
     <div class="status-value">Selesai ✓</div>
-    <p>Secret di-set, functions + rules ter-deploy, teruji di HP flavor dev.</p>
+    <p>Functions + rules ter-deploy ke dev &amp; prod; CI Play Store hijau setelah fix minSdk.</p>
+  </div>
+  <div class="status-tile t-done">
+    <div class="status-label">Play Store</div>
+    <div class="status-value">Rilis 0.19.0+29 tayang</div>
+    <p>Production track ter-distribute via CI. Catatan: build tayang masih membawa bug stuck pembelian — update perlu segera.</p>
   </div>
   <div class="status-tile t-wait">
-    <div class="status-label">Play Store</div>
-    <div class="status-value">Menunggu review Google</div>
-    <p>AAB sudah di-upload ke production track. Tidak ada yang perlu dilakukan sampai disetujui.</p>
-  </div>
-  <div class="status-tile t-next">
-    <div class="status-label">Production</div>
-    <div class="status-value">Menunggu adopsi</div>
-    <p>Setelah mayoritas pengguna pindah ke versi baru → deploy functions, lalu rules ke prod.</p>
+    <div class="status-label">Rules prod</div>
+    <div class="status-value">Ter-deploy lebih awal</div>
+    <p>Rules baru aktif di prod sebelum adopsi ≥ 80% — versi lama gagal validasi kode akses sampai update. Pantau.</p>
   </div>
 </div>
-<p style="font-size:.84rem;color:var(--muted)">Catatan penting: <strong style="color:var(--fg)">functions prod boleh di-deploy segera setelah rilis tayang</strong> (kompatibel dengan versi lama), yang benar-benar harus menunggu adopsi adalah <strong style="color:var(--fg)">firestore rules prod</strong> — karena versi lama masih membaca <code class="inline">access_code</code> langsung dari client. Lihat urutan di bagian "Harus dikerjakan".</p>
+<p style="font-size:.84rem;color:var(--muted)">Catatan penting: <strong style="color:var(--fg)">rules prod di-deploy sebelum mayoritas pengguna update</strong> — versi lama masih membaca <code class="inline">access_code</code> langsung dari client dan sekarang ditolak rules. Mitigasi: rilis update yang membawa callable <code class="inline">redeemAccessCode</code> secepatnya (langkah 1 di bagian "Harus dikerjakan").</p>
 
 <!-- ================= SUDAH DIKERJAKAN ================= -->
 <h2>Yang sudah dikerjakan</h2>
@@ -376,43 +376,63 @@ footer {
   <li><strong>Play Billing 9.1.0</strong> (via in_app_purchase 3.3.2 / android 0.5.5) — memenuhi kebijakan Billing 8+; alur pembelian perlu diuji di internal testing. <span class="commit">b702049</span></li>
   <li><strong>build_release.sh:</strong> kini membawa <span class="commit">--dart-define=APP_ENV=prod</span> — tanpa ini AAB produksi justru terhubung ke project dev. <span class="commit">994789a</span></li>
   <li><strong>Operasional dev:</strong> RECALC_SECRET di-set, semua functions ter-deploy ke dev, firestore.rules ter-deploy ke dev, lulus uji di HP.</li>
-  <li><strong>Rilis:</strong> AAB di-upload ke Play Store production track — saat ini menunggu review Google.</li>
-  <li><strong>Laporan pendukung:</strong> <span class="commit">review-ebidan.html</span> (halaman ini), <span class="commit">branches-ebidan.html</span>, <span class="commit">production-checklist-ebidan.html</span>.</li>
+  <li><strong>CI Play Store hijau:</strong> akar masalah 4 run gagal = minSdk 21 vs camera_android_camerax (butuh API 23); CI pin Flutter 3.32.8 yang default-nya 21. minSdk 23 eksplisit via variabel gradle (flutter build menulis-ulang nilai literal). <span class="commit">7305525</span></li>
+  <li><strong>firestore.rules sinkron + diperketat:</strong> rules console masuk repo (koreksi: paste pertama ternyata rules project dice), lalu pengetatan — bidan: role/active terkunci dari client, create dipaksa role "Bidan"; kunjungan: versi ketat diaktifkan; puskesmas: write ditutup. <span class="commit">68622fa</span> <span class="commit">426c7e4</span></li>
+  <li><strong>Functions + rules prod ter-deploy:</strong> redeemAccessCode, saveSubscription, verifySubscription, recalc + rules baru aktif di ebidan-prod — lebih awal dari rencana adopsi (risiko: lihat catatan status).</li>
+  <li><strong>packageName dinamis (#7):</strong> subscription_helper mengirim packageName dari package_info_plus; URL toko update (auth_gate + snackbar) digabung di helper baru store_links.dart dengan fallback platform-aware. <span class="commit">a21f80a</span></li>
+  <li><strong>Alur pembelian subscription diperbaiki + teruji:</strong> pembayaran nyata sukses tapi app stuck di loading — listener purchase stream kini dibatalkan sebelum re-register, callable saveSubscription diberi timeout 30 detik, guard purchaseToken, log per langkah. Teruji end-to-end dengan pembelian nyata di Play. <span class="commit">88eade0</span></li>
+  <li><strong>Rilis:</strong> 0.19.0+29 tayang di production track Play Store (via CI, setelah fix minSdk).</li>
+  <li><strong>Laporan pendukung:</strong> <span class="commit">checklist.html</span> (halaman ini), <span class="commit">branches-ebidan.html</span>, <span class="commit">production-checklist-ebidan.html</span>.</li>
   <li><strong>Keputusan produk yang dicatat:</strong> kredensial reviewer dipertahankan (khusus Play Store reviewer) · kode akses tetap opsional (bypass dipertahankan) · trial 30 hari tetap ditulis client (pembatasan penuh menunggu rules fase 2).</li>
 </ul>
 
 <!-- ================= HARUS DIKERJAKAN ================= -->
 <h2>Yang harus dikerjakan</h2>
-<p style="font-size:.88rem;color:var(--muted);margin-top:0">Empat langkah produksi berikut, berurutan. Langkah 1–2 tidak butuh apa pun dari Anda selain menunggu/eksekusi ringan.</p>
+<p style="font-size:.88rem;color:var(--muted);margin-top:0">Tujuh langkah berikut, berurutan. Langkah 1 harus segera: build yang tayang di Play Store masih membawa bug pada alur pembayaran.</p>
 <ol class="order-list" style="counter-reset:ord">
   <li>
-    <span class="when">MENUNGGU</span>
-    <strong>Rilis disetujui &amp; tayang di Play Store</strong>
-    <p>Setelah Google menyetujui, pastikan rilis benar-benar tayang (bukan berhenti di halted rollout) dan catat tanggal tayang sebagai titik awal pengukuran adopsi.</p>
+    <span class="when">SEGERA</span>
+    <strong>Rilis update ke Play Store</strong>
+    <p>Build tayang 0.19.0+29 membawa bug stuck pembelian — pengguna yang subscribe versi itu dibayar tapi app menggantung, dan pembelian tanpa acknowledge di-refund Google otomatis ±3 hari. Update juga membawa #7 (packageName) dan berhenti membiarkan versi lama gagal validasi kode akses. Jalur: merge develop → master, bump version, CI deploy otomatis.</p>
   </li>
   <li>
-    <span class="when">SETELAH TAYANG</span>
-    <strong>Deploy functions ke project prod</strong>
-    <p>Aman dilakukan segera — semua fungsi baru kompatibel dengan versi aplikasi lama. <code class="inline">cd functions &amp;&amp; firebase use ebidan-prod &amp;&amp; firebase deploy --only functions</code>. Verifikasi: curl recalculate tanpa key harus 401, dengan key harus 200.</p>
+    <span class="when">SETELAH RILIS</span>
+    <strong>Verifikasi end-to-end prod</strong>
+    <p>Uji di HP versi production: registrasi + kode akses, tebus ganda ditolak, pengguna premium lama tetap terbaca, beli subscription beneran sampai completePurchase, restore langganan.</p>
   </li>
   <li>
-    <span class="when">ADOPSI ≥ 80%</span>
-    <strong>Deploy firestore.rules ke prod</strong>
-    <p>Pantau Play Console → Statistics → App versions. Setelah mayoritas pengguna di versi baru: <code class="inline">firebase use ebidan-prod &amp;&amp; firebase deploy --only firestore:rules</code>. Ini menutup akses client ke access_code secara permanen.</p>
+    <span class="when">BEBERAPA HARI</span>
+    <strong>Pantau prod &amp; keluhan versi lama</strong>
+    <p><code class="inline">firebase functions:log --project ebidan-prod</code> (fokus: redeemAccessCode, saveSubscription, verifySubscription, RTDN) dan keluhan pengguna versi lama soal kode akses — rules menutup akses client lebih awal dari rencana. Detail lengkap: production-checklist-ebidan.html.</p>
   </li>
   <li>
-    <span class="when">PASCA-DEPLOY</span>
-    <strong>Verifikasi end-to-end prod &amp; pantau log</strong>
-    <p>Uji di HP: registrasi + kode akses, tebus ganda ditolak, pengguna premium lama tetap terbaca, verifikasi subscription. Pantau <code class="inline">firebase functions:log --project ebidan-prod</code> beberapa hari (redeemAccessCode, verifySubscription, RTDN). Detail lengkap: production-checklist-ebidan.html.</p>
+    <span class="when">KEPUTUSAN PRODUK</span>
+    <strong>#11 — field registrasi kosong</strong>
+    <p>NIP/no HP/desa/alamat praktik dikirim kosong permanen. Putuskan: pasang field-nya kembali di form, atau hapus pengiriman field mati. Butuh keputusan Anda sebelum bisa dikerjakan.</p>
+  </li>
+  <li>
+    <span class="when">SPRINT BERIKUTNYA</span>
+    <strong>#10 totalResti &amp; #9 foto KTP</strong>
+    <p>totalResti: angka laporan klinis salah — definisikan aturan dulu (usulan: pasien dengan ≥ 1 faktor risiko dihitung 1), lalu perbaiki di statistic_model dan PDF. Foto KTP: hapus frame kamera di blok finally + clamp crop bounds — murah, dampak privasi besar.</p>
+  </li>
+  <li>
+    <span class="when">KEMUDIAN</span>
+    <strong>Perbaikan kecil #8 / #12 / #13 / #14</strong>
+    <p>APP_ENV gagal-cepat di main(), kamera KTP rapuh (firstWhere orElse + mounted), cubit ganda (StatisticCubit &amp; ConnectivityCubit), side effect Firestore di build() home. Masing-masing di bawah 1 jam.</p>
+  </li>
+  <li>
+    <span class="when">JANGKA MENENGAH</span>
+    <strong>Verifikasi iOS, rules fase 2, arsitektur</strong>
+    <p>verifySubscription masih Android-only — iOS butuh App Store Server API di functions (sisa #7). Rules fase 2: kunci premium/trial, statistics per-owner, hash kode akses. Arsitektur: dedup layar add/edit, perluas test, aktifkan lints ketat, bersihkan l10n &amp; print (#15).</p>
   </li>
 </ol>
 
 <!-- ================= TEMUAN ================= -->
 <h2>Daftar temuan review</h2>
 <div class="filter-row" role="group" aria-label="Filter temuan per tingkat">
-  <button class="filter-btn" data-filter="all" aria-pressed="true">Semua 15</button>
+  <button class="filter-btn" data-filter="all" aria-pressed="true">Semua 16</button>
   <button class="filter-btn" data-filter="kritis" aria-pressed="false">Kritis 5</button>
-  <button class="filter-btn" data-filter="tinggi" aria-pressed="false">Tinggi 3</button>
+  <button class="filter-btn" data-filter="tinggi" aria-pressed="false">Tinggi 4</button>
   <button class="filter-btn" data-filter="sedang" aria-pressed="false">Sedang 7</button>
 </div>
 
@@ -444,13 +464,13 @@ footer {
 
   <article class="finding kritis">
     <h4><span class="finding-num">4</span>Registrasi menulis role, active, trial dari client<span class="status-pill partial">SEBAGIAN</span></h4>
-    <p>Bagian subscription sudah aman: userId dari token auth di verifySubscription &amp; saveSubscription. Bagian role/active/trial masih ditulis client — sesuai keputusan (trial tetap client), baru bisa dikunci di rules fase 2.</p>
-    <div class="refs"><code>lib/state_management/auth/cubit/register_cubit.dart:129-153</code></div>
+    <p>Bagian subscription aman: userId dari token auth di verifySubscription &amp; saveSubscription. Role/active kini terkunci via rules (15 Des): create dipaksa role "Bidan", update dilarang menyentuh role/active — penyetaraan di register_cubit tidak lagi diperlukan. Tersisa trial 30 hari tetap ditulis client — sesuai keputusan, ditutup di rules fase 2. <span class="commit">426c7e4</span></p>
+    <div class="refs"><code>lib/state_management/auth/cubit/register_cubit.dart:129-153</code><code>firestore.rules</code></div>
   </article>
 
   <article class="finding kritis">
     <h4><span class="finding-num">5</span>Firestore rules tidak ada di repo<span class="status-pill fixed">DIPERBAIKI</span></h4>
-    <p>firestore.rules fase 1 sudah masuk repo, tervalidasi dry-run, ter-deploy ke dev. Prod menyusul setelah adopsi (lihat bagian Harus dikerjakan). Fase 2 = perketat bidan/premium/role, statistics per-owner, banner read-only.</p>
+    <p>firestore.rules masuk repo dan jadi source of truth: sinkron rules console (15 Des — koreksi: paste pertama ternyata rules project dice), lalu diperketat (bidan role/active, kunjungan, puskesmas) dan ter-deploy ke prod. Alur kerja: edit di repo → <code class="inline">firebase deploy --only firestore:rules</code>, tidak lagi via console. Fase 2 (premium/trial, statistics per-owner, hash kode akses) jangka menengah. <span class="commit">68622fa</span> <span class="commit">426c7e4</span></p>
     <div class="refs"><code>firestore.rules</code><code>firebase.json</code></div>
   </article>
 </section>
@@ -460,7 +480,7 @@ footer {
   <div class="sev-head">
     <span class="sev-dot" style="background:var(--high)"></span>
     <h3>Tinggi — stabilitas</h3>
-    <span class="sev-note">1 dari 3 selesai</span>
+    <span class="sev-note">2 dari 4 selesai</span>
   </div>
 
   <article class="finding tinggi">
@@ -470,15 +490,21 @@ footer {
   </article>
 
   <article class="finding tinggi">
-    <h4><span class="finding-num">7</span>Parse respons subscription tanpa null-check<span class="status-pill partial">SEBAGIAN</span></h4>
-    <p>SubscriptionHelper kini null-check bertahap + copyWith + debugPrint. Masih terbuka: packageName Android di-hardcode di <code class="inline">subscription_helper.dart:24</code> dan <code class="inline">auth_gate.dart:77</code> — verifikasi subscription mengirim nama paket yang salah di iOS (bundle id <code class="inline">id.ebidan.ios</code>).</p>
-    <div class="refs"><code>lib/common/utility/subscription_helper.dart</code></div>
+    <h4><span class="finding-num">7</span>Parse respons subscription tanpa null-check<span class="status-pill fixed">DIPERBAIKI</span></h4>
+    <p>SubscriptionHelper null-check bertahap + copyWith. packageName kini dinamis dari package_info_plus — iOS tidak lagi mengirim nama paket Android; URL toko update (auth_gate + snackbar) digabung di helper <code class="inline">store_links.dart</code>. <span class="commit">a21f80a</span> Sisa (jangka menengah): verifySubscription di functions masih Android-only — verifikasi pembelian iOS butuh App Store Server API.</p>
+    <div class="refs"><code>lib/common/utility/subscription_helper.dart</code><code>lib/common/utility/store_links.dart</code></div>
   </article>
 
   <article class="finding tinggi">
     <h4><span class="finding-num">8</span>APP_ENV default ke dev<span class="status-pill partial">SEBAGIAN</span></h4>
     <p>Jalur rilis sudah aman: build_release.sh membawa <code class="inline">--dart-define=APP_ENV=prod</code>. Masih terbuka untuk jalur build lain: tambahkan gagal-cepat di main() — jika kReleaseMode dan APP_ENV != prod, lempar error sebelum init Firebase.</p>
     <div class="refs"><code>build_release.sh</code><code>lib/configs/env.dart:4</code></div>
+  </article>
+
+  <article class="finding tinggi">
+    <h4><span class="finding-num">16</span>Pembayaran subscription sukses tapi app stuck loading<span class="status-pill fixed">DIPERBAIKI</span></h4>
+    <p>Ditemukan saat uji pembelian nyata di Play (15 Des): pembayaran berhasil, app diam di <code class="inline">SubscriptionPurchasePending</code> — event purchased tidak pernah sampai ke callable. Fix: listener purchase stream dibatalkan sebelum re-register (sebelumnya bisa terdaftar ganda), timeout 30 detik di callable saveSubscription, guard purchaseToken, log per langkah. Teruji end-to-end dengan pembelian nyata. <span class="commit">88eade0</span> Dampak: build tayang 0.19.0+29 masih membawa bug ini — rilis update segera (lihat Harus dikerjakan #1).</p>
+    <div class="refs"><code>lib/state_management/mode_bidan/subscription/cubit/subscription_cubit.dart</code><code>lib/common/utility/subscription_helper.dart</code></div>
   </article>
 </section>
 
@@ -538,14 +564,9 @@ footer {
 <p style="font-size:.88rem;color:var(--muted);margin-top:0">Diurutkan menurut risiko dan dampak: yang menyentuh uang &amp; data pengguna dulu, kerapian belakangan.</p>
 <ol class="order-list" style="counter-reset:ord">
   <li>
-    <span class="when">Setelah rilis tayang</span>
-    <strong>Deploy functions + rules prod</strong>
-    <p>Empat langkah "Harus dikerjakan" di atas. Ini melengkapi seluruh perbaikan kritis di lingkungan produksi.</p>
-  </li>
-  <li>
-    <span class="when">Sprint berikutnya</span>
-    <strong>packageName iOS dinamis</strong> <span style="font-size:.78rem;color:var(--muted)">(sisa #7)</span>
-    <p>Verifikasi subscription saat ini salah kirim packageName di iOS — berdampak ke pendapatan. Ambil dari package_info_plus di subscription_helper.dart:24 dan auth_gate.dart:77.</p>
+    <span class="when">Segera</span>
+    <strong>Rilis update 0.20.0 ke Play Store</strong>
+    <p>Fix stuck pembelian + packageName dinamis + minSdk. Bug pembayaran ada di build yang tayang sekarang — jangan menumpuk perbaikan lain dulu.</p>
   </li>
   <li>
     <span class="when">Sprint berikutnya</span>
@@ -569,8 +590,13 @@ footer {
   </li>
   <li>
     <span class="when">Jangka menengah</span>
+    <strong>Verifikasi subscription iOS</strong> <span style="font-size:.78rem;color:var(--muted)">(sisa #7)</span>
+    <p>verifySubscription masih Android-only (androidpublisher). Pembelian iOS butuh App Store Server API di functions — path terpisah per platform. Client sudah mengirim packageName benar.</p>
+  </li>
+  <li>
+    <span class="when">Jangka menengah</span>
     <strong>Rules fase 2 + hash kode akses</strong>
-    <p>Kunci bidan (premium/role/active), statistics per-owner, banner read-only; simpan kode akses hashed. Butuh inventarisasi akses Firestore di semua cubit + claim role.</p>
+    <p>Kunci premium/trial dari client, statistics per-owner; simpan kode akses hashed. Butuh inventarisasi akses Firestore di semua cubit + claim role.</p>
   </li>
   <li>
     <span class="when">Jangka menengah</span>
@@ -580,7 +606,7 @@ footer {
 </ol>
 
 <footer>
-  Review awal oleh Claude · 14 Desember 2026 · diperbarui 15 Desember 2026 setelah upload ke Play Store · branch <span style="font-family:'JetBrains Mono',monospace">develop</span> @ <span style="font-family:'JetBrains Mono',monospace">b702049</span> · halaman pasangan: production-checklist-ebidan.html &amp; branches-ebidan.html
+  Review awal oleh Claude · 14 Desember 2026 · diperbarui 15 Desember 2026 setelah deploy rules/functions prod &amp; fix alur pembelian · branch <span style="font-family:'JetBrains Mono',monospace">develop</span> @ <span style="font-family:'JetBrains Mono',monospace">88eade0</span> · halaman pasangan: production-checklist-ebidan.html &amp; branches-ebidan.html
 </footer>
 
 </div>
