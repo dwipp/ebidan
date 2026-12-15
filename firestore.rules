@@ -1,111 +1,104 @@
 rules_version = '2';
 
 // ============================================================
-// Firestore rules — SOURCE OF TRUTH
+// Firestore rules — SOURCE OF TRUTH (project ebidan)
 //
 // Disinkronkan dari Firebase Console (15 Des 2026).
+// Koreksi: sync 359f0ae salah isi (rules project dice/Heir
+// Portal, bukan ebidan) — file ini yang benar.
+//
 // Dari sini: edit di file ini, lalu deploy:
 //   firebase deploy --only firestore:rules
 // JANGAN edit langsung di console. Jika pernah ada perubahan
 // darurat via console, segera backport ke file ini.
-//
-// Riwayat keputusan ada di komentar per-rule di bawah.
 // ============================================================
 
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // --- Kode akses: ditutup total untuk client ---
-    // Validasi dan penebusan kode hanya lewat callable
-    // `redeemAccessCode` (Admin SDK tidak terpengaruh rules).
-    // Tidak ada match = deny juga, tapi ditulis eksplisit agar
-    // tidak hilang saat refactor.
-    match /access_code/{code} {
-      allow read, write: if false;
-      match /redemptions/{uid} {
-        allow read, write: if false;
-      }
-    }
-
-    // 1. Aturan Dokumen User
-    match /users/{userId} {
-      // Pemilik akun bisa membaca & menulis datanya sendiri saat login
-      allow read, write: if request.auth != null && request.auth.uid == userId;
-
-      // Sub-collection Kredensial
-      match /vault_credentials/{credId} {
-        // Hanya bisa BACA jika request authenticated (pemilik) ATAU jika
-        // status sistem sudah melewati verifikasi kematian — Fase 1
-        // (10 Des 2026): 'DEAD' dihapus; DEATH_VERIFIED / INHERITANCE_
-        // APPROVED adalah monopoli Tim DICE setelah verifikasi dokumen
-        // (ditulis via Firebase Console, ops manual Fase 3).
-        allow read: if request.auth != null && request.auth.uid == userId
-                    || get(/databases/$(database)/documents/system_flags/$(userId)).data.state in ['DEATH_VERIFIED', 'INHERITANCE_APPROVED'];
-        allow write: if request.auth != null && request.auth.uid == userId;
-      }
-
-      // Token FCM per device (keputusan 10 Des 2026): Cloud Function harian
-      // membaca koleksi ini via Admin SDK (melewati rules) untuk mengirim
-      // push notifikasi dead man's switch. Doc ID = token itu sendiri.
-      match /devices/{deviceId} {
-        allow read, write: if request.auth != null && request.auth.uid == userId;
-      }
-    }
-
-    // 2. Aturan System Flags
-    match /system_flags/{userId} {
-      // Fase 1 (10 Des 2026): status sensitif — tidak lagi `read: if true`.
-      // Heir Portal (repo dice) TIDAK membaca doc ini (terverifikasi via
-      // scan 10 Des), jadi read cukup untuk pemilik; evaluasi get() di
-      // rule vault tetap bekerja karena internal rules. Cloud Function
-      // membaca via Admin SDK (melewati rules).
-      allow read, write: if request.auth != null && request.auth.uid == userId;
-    }
-
-    // Heir access keys — kredensial klaim ahli waris.
-    // ⚠️ READ TETAP PUBLIK (bukan kelalaian Fase 1): alur klaim di Heir
-    // Portal (repo dice, heir_access_keys_cubit) membaca dokumen ini
-    // TANPA LOGIN — ahli waris cukup membawa shorten_id + PIN. Firestore
-    // rules tidak bisa membatasi query berdasarkan filter (shorten_id),
-    // jadi pengetatan read di sini mematahkan klaim. Catatan keamanan
-    // lanjutan (di luar Fase 1): pertimbangkan restructure — mis. doc
-    // diberi ID = shorten_id + validasi di backend claim endpoint.
-    // Catatan tambahan (15 Des 2026): `read` mencakup LIST, jadi siapa
-    // pun tanpa login bisa men-dump seluruh koleksi, bukan hanya doc
-    // dengan shorten_id yang mereka tahu.
-    match /heir_access_keys/{deviceToken} {
+    match /bidan/{bidanId} {
+      // Boleh write oleh siapa pun yang login
       allow write: if request.auth != null;
+
+      // Baca hanya admin aktif atau bidan bersangkutan
+      allow read: if isActiveAdmin() || isOwner(bidanId);
+    }
+
+    match /bumil/{bumilId} {
+      allow write: if isActiveAdmin() || isActiveBidan();
+
+      allow read: if isActiveAdmin() || (isActiveBidan() && isOwner(resource.data.id_bidan));//isActiveAdmin() || (isActiveBidan() && isOwner(resource.data.id_bidan));
+    }
+
+    match /kehamilan/{kehamilanId} {
+        allow write: if isActiveAdmin() || isActiveBidan();
+
+        allow read: if isActiveAdmin() || (isActiveBidan() && isOwner(resource.data.id_bidan));
+    }
+
+    match /kunjungan/{kunjunganId} {
+      allow read, write: if true;
+        // allow write: if isActiveAdmin() || isActiveBidan();
+
+        // allow read: if isActiveAdmin() || (isActiveBidan() && isOwner(resource.data.id_bidan));
+    }
+
+    match /persalinan/{persalinanId} {
+      allow read, write: if isActiveAdmin() || (isActiveBidan() && isOwner(resource.data.id_bidan));
+    }
+
+    match /puskesmas/{docId} {
+      allow read, write: if true;
+    }
+
+    match /statistics/{bidanId} {
+      // hanya admin aktif atau bidan dengan UID yang sama (docId)
+      allow read: if isActiveAdmin() || (isActiveBidan() && request.auth.uid == bidanId);
+
+      // blokir semua penulisan (jika Firestore diisi via backend / Cloud Function)
+      allow write: if false;
+    }
+
+    match /access_code/{codeId} {
+        allow read, update: if isActiveBidan();
+      allow create, delete: if false;
+
+      match /redemptions/{uid} {
+             allow read, create: if isActiveAdmin() || isOwner(uid);
+             allow update, delete: if false;
+        }
+    }
+
+    match /banners/{uid} {
       allow read: if true;
+      allow update, delete, create: if false;
     }
 
-    // Trusted Contact — kontak kepercayaan pemilik yang dihubungi tim
-    // DICE via WhatsApp saat masa tenggang berakhir (alur Dead Man's
-    // Switch). Data pihak ketiga: hanya pemilik yang boleh melihat/mengubah.
-    // Backend DICE mengubah `verification_status`/`verified_at` lewat
-    // Admin SDK (melewati rules ini).
-    match /trusted_contacts/{userId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
-
-      match /contacts/{contactId} {
-        allow read, write: if request.auth != null && request.auth.uid == userId;
-      }
+    match /wording/{uid} {
+      allow read: if true;
+      allow update, delete, create: if false;
     }
 
-    // Shorten ID
-    match /shorten_ids/{shortenId} {
-      // Siapa pun yang login boleh memeriksa ketersediaan ID
-      allow read: if request.auth != null;
-      // Hanya pemilik akun yang bisa meng-claim ID-nya
-      allow create: if request.auth != null && request.resource.data.uid == request.auth.uid;
-      // Hanya pemilik yang bisa update/delete
-      allow update, delete: if request.auth != null && resource.data.uid == request.auth.uid;
+    // =====================================
+    // 🔧 Fungsi Utilitas
+    // =====================================
+
+    function getBidanData() {
+      return get(/databases/$(database)/documents/bidan/$(request.auth.uid)).data;
     }
 
-    // 4. Koleksi Iklan (ad)
-    match /ad/{adId} {
-      // Semua user login bisa baca isi iklan; penulisan hanya lewat
-      // Firebase Console (admin) sehingga tidak ada rule write.
-      allow read: if request.auth != null;
+    function isActiveBidan() {
+      let data = getBidanData();
+      return data.role == "Bidan" && data.active == true;
+    }
+
+    function isActiveAdmin() {
+      let data = getBidanData();
+      return data.role == "Koordinator" && data.active == true;
+    }
+
+    function isOwner(bidanId) {
+      return request.auth != null && request.auth.uid == bidanId;
     }
   }
 }
