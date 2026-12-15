@@ -337,7 +337,7 @@ footer {
   <div class="meta-row">
     <span class="meta-chip">branch develop</span>
     <span class="meta-chip">dev: terlindungi penuh &amp; teruji</span>
-    <span class="meta-chip">16 temuan · 6 selesai · 3 sebagian · 6 terbuka</span>
+    <span class="meta-chip">16 temuan · 7 selesai · 3 sebagian · 5 terbuka</span>
     <span class="meta-chip">halaman pasangan: production-checklist-ebidan.html</span>
   </div>
 </header>
@@ -388,7 +388,7 @@ footer {
 
 <!-- ================= HARUS DIKERJAKAN ================= -->
 <h2>Yang harus dikerjakan</h2>
-<p style="font-size:.88rem;color:var(--muted);margin-top:0">Tujuh langkah berikut, berurutan. Langkah 1 harus segera: build yang tayang di Play Store masih membawa bug pada alur pembayaran.</p>
+<p style="font-size:.88rem;color:var(--muted);margin-top:0">Enam langkah berikut, berurutan. Langkah 1 harus segera: build yang tayang di Play Store masih membawa bug pada alur pembayaran.</p>
 <ol class="order-list" style="counter-reset:ord">
   <li>
     <span class="when">SEGERA</span>
@@ -404,11 +404,6 @@ footer {
     <span class="when">BEBERAPA HARI</span>
     <strong>Pantau prod &amp; keluhan versi lama</strong>
     <p><code class="inline">firebase functions:log --project ebidan-prod</code> (fokus: redeemAccessCode, saveSubscription, verifySubscription, RTDN) dan keluhan pengguna versi lama soal kode akses — rules menutup akses client lebih awal dari rencana. Detail lengkap: production-checklist-ebidan.html.</p>
-  </li>
-  <li>
-    <span class="when">KEPUTUSAN PRODUK</span>
-    <strong>#11 — field registrasi kosong</strong>
-    <p>NIP/no HP/desa/alamat praktik dikirim kosong permanen. Putuskan: pasang field-nya kembali di form, atau hapus pengiriman field mati. Butuh keputusan Anda sebelum bisa dikerjakan.</p>
   </li>
   <li>
     <span class="when">SPRINT BERIKUTNYA</span>
@@ -513,7 +508,7 @@ footer {
   <div class="sev-head">
     <span class="sev-dot" style="background:var(--med)"></span>
     <h3>Sedang — privasi &amp; kualitas</h3>
-    <span class="sev-note">1 dari 7 dimulai</span>
+    <span class="sev-note">2 dari 7 selesai</span>
   </div>
 
   <article class="finding sedang">
@@ -529,9 +524,9 @@ footer {
   </article>
 
   <article class="finding sedang">
-    <h4><span class="finding-num">11</span>Data registrasi terkirim kosong<span class="status-pill open">TERBUKA</span></h4>
-    <p>NIP, no HP, desa, alamat praktik dikirim dari controller yang tidak ter-attach ke field mana pun — kosong permanen. searchPuskesmas jadi dead code.</p>
-    <div class="refs"><code>lib/presentation/screens/auth/register.dart:240-300,376-384</code></div>
+    <h4><span class="finding-num">11</span>Data registrasi terkirim kosong<span class="status-pill fixed">DIPERBAIKI</span></h4>
+    <p>Keputusan produk (15 Des): registrasi minimalis. submitForm kini hanya menerima nama/email/role/kategori — parameter mati dan controller tanpa field dihapus. NIP/no HP/desa/praktik/puskesmas diisi pengguna lewat Edit Profil (yang punya pemilih puskesmas). Koreksi: searchPuskesmas ternyata dipakai Edit Profil, bukan dead code — dipertahankan. <span class="commit">02a991f</span></p>
+    <div class="refs"><code>lib/presentation/screens/auth/register.dart</code><code>lib/state_management/auth/cubit/register_cubit.dart</code></div>
   </article>
 
   <article class="finding sedang">
@@ -570,11 +565,6 @@ footer {
   </li>
   <li>
     <span class="when">Sprint berikutnya</span>
-    <strong>Field registrasi kosong</strong> <span style="font-size:.78rem;color:var(--muted)">(#11)</span>
-    <p>Data NIP/no HP/desa/alamat praktik hilang permanen sejak fitur kode akses — hapus pengiriman field mati atau pasang field-nya kembali. Keputusan produk diperlukan: field mana yang memang diinginkan.</p>
-  </li>
-  <li>
-    <span class="when">Sprint berikutnya</span>
     <strong>Perbaiki totalResti</strong> <span style="font-size:.78rem;color:var(--muted)">(#10)</span>
     <p>Angka laporan klinis yang salah — definisikan dulu aturannya (pasien punya ≥ 1 faktor risiko = hitung 1), lalu perbaiki di statistic_model dan PDF.</p>
   </li>
@@ -606,7 +596,7 @@ footer {
 </ol>
 
 <footer>
-  Review awal oleh Claude · 14 Desember 2026 · diperbarui 15 Desember 2026 setelah deploy rules/functions prod &amp; fix alur pembelian · branch <span style="font-family:'JetBrains Mono',monospace">develop</span> @ <span style="font-family:'JetBrains Mono',monospace">88eade0</span> · halaman pasangan: production-checklist-ebidan.html &amp; branches-ebidan.html
+  Review awal oleh Claude · 14 Desember 2026 · diperbarui 15 Desember 2026 setelah fix #11 (registrasi minimalis) · branch <span style="font-family:'JetBrains Mono',monospace">develop</span> @ <span style="font-family:'JetBrains Mono',monospace">02a991f</span> · halaman pasangan: production-checklist-ebidan.html &amp; branches-ebidan.html
 </footer>
 
 </div>
