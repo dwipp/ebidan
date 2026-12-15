@@ -1,5 +1,5 @@
 import 'package:ebidan/common/utility/app_colors.dart';
-import 'package:ebidan/common/utility/remote_config_helper.dart';
+import 'package:ebidan/common/utility/store_links.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -108,13 +108,13 @@ class _AnimatedSnackbarState extends State<_AnimatedSnackbar>
   }
 
   void _onUpdateAppPressed() async {
-    final versionUrl = RemoteConfigHelper.versionUrl;
-    final url = versionUrl.isNotEmpty
-        ? versionUrl
-        : 'https://play.google.com/store/apps/details?id=id.ebidan.aos';
-    try {
-      await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
-    } catch (_) {}
+    // URL store dinamis (fix #7) — lihat store_links.dart.
+    final url = await updateStoreUrl();
+    if (url != null) {
+      try {
+        await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+      } catch (_) {}
+    }
 
     _controller.reverse().then((_) {
       widget.onDismissed();

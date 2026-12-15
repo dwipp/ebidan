@@ -4,6 +4,7 @@ import 'package:ebidan/data/models/bidan_model.dart';
 import 'package:ebidan/state_management/auth/cubit/user_cubit.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 class SubscriptionHelper {
   /// 🔹 Jalankan setiap kali app dibuka, untuk memastikan status terkini
@@ -21,8 +22,13 @@ class SubscriptionHelper {
     try {
       final callable = functions.httpsCallable('verifySubscription');
 
+      // packageName dinamis dari perangkat (fix #7): sebelumnya hardcode
+      // 'id.ebidan.aos' — iOS mengirim purchase token App Store dengan
+      // nama paket Android, sehingga verifikasi selalu gagal di iOS.
+      final packageName = (await PackageInfo.fromPlatform()).packageName;
+
       final result = await callable.call({
-        'packageName': 'id.ebidan.aos',
+        'packageName': packageName,
         'productId': productId,
         'purchaseToken': purchaseToken,
       });

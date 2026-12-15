@@ -1,5 +1,6 @@
 import 'package:ebidan/common/utility/app_colors.dart';
 import 'package:ebidan/common/utility/remote_config_helper.dart';
+import 'package:ebidan/common/utility/store_links.dart';
 import 'package:ebidan/common/utility/user_preferences.dart';
 import 'package:ebidan/presentation/screens/auth/login.dart';
 import 'package:ebidan/presentation/screens/home.dart';
@@ -71,15 +72,15 @@ class _AuthGateState extends State<AuthGate> {
 
   void _showForceUpdateDialog(BuildContext context) async {
     final message = RemoteConfigHelper.versionMessage;
-    final versionUrl = RemoteConfigHelper.versionUrl;
-    final url = versionUrl.isNotEmpty
-        ? versionUrl
-        : 'https://play.google.com/store/apps/details?id=id.ebidan.aos';
+    // URL store dinamis (fix #7): version_url Remote Config → URL Play
+    // Store dari package name perangkat; null di iOS tanpa version_url.
+    final url = await updateStoreUrl();
+    if (!context.mounted) return;
 
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (_) => PopScope(
+      builder: (dialogContext) => PopScope(
         canPop: false,
         child: AlertDialog(
           title: const Text('Pembaruan Diperlukan'),
@@ -89,17 +90,26 @@ class _AuthGateState extends State<AuthGate> {
                 : 'Versi terbaru aplikasi tersedia. Harap lakukan pembaruan.',
           ),
           actions: [
-            TextButton(
-              onPressed: () async {
-                try {
-                  await launchUrl(
-                    Uri.parse(url),
-                    mode: LaunchMode.externalApplication,
-                  );
-                } catch (_) {}
-              },
-              child: const Text('Perbarui Sekarang'),
-            ),
+            if (url != null)
+              TextButton(
+                onPressed: () async {
+                  try {
+                    await launchUrl(
+                      Uri.parse(url),
+                      mode: LaunchMode.externalApplication,
+                    );
+                  } catch (_) {}
+                },
+                child: const Text('Perbarui Sekarang'),
+              )
+            else
+              TextButton(
+                // iOS tanpa version_url: URL App Store butuh numeric app id
+                // yang belum tersedia — dialog hanya bisa ditutup.
+                onPressed: () =>
+                    Navigator.of(dialogContext, rootNavigator: true).pop(),
+                child: const Text('Tutup'),
+              ),
           ],
         ),
       ),
