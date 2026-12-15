@@ -100,18 +100,19 @@ class RegisterCubit extends Cubit<RegisterState> {
     }
   }
 
-  /// Submit form register
+  /// Submit form register.
+  ///
+  /// Registrasi minimalis (fix #11): hanya data yang benar-benar ada di
+  /// form. NIP/no HP/desa/praktik/puskesmas sengaja dikosongkan — pengguna
+  /// mengisinya belakangan lewat Edit Profil (yang punya pemilih puskesmas
+  /// via searchPuskesmas). Sebelumnya parameter-parameter itu dikirim dari
+  /// controller yang tidak pernah ter-attach ke field mana pun — selalu
+  /// kosong tanpa sadar.
   Future<void> submitForm({
     required String nama,
-    required String nip,
-    required String noHp,
     required String email,
     required String role,
-    required String desa,
     required String bidanKind,
-    required String alamatPraktik,
-    required String namaPraktik,
-    required Map<String, dynamic>? selectedPuskesmas,
   }) async {
     final auth = FirebaseAuth.instance.currentUser;
     if (auth == null) {
@@ -122,26 +123,23 @@ class RegisterCubit extends Cubit<RegisterState> {
     emit(RegisterSubmitting());
 
     try {
-      final puskesmasRef = selectedPuskesmas != null
-          ? selectedPuskesmas['ref'] as DocumentReference
-          : null;
       final now = DateTime.now();
       final accessDuration = now.add(const Duration(days: 30));
       final bidan = Bidan(
         photoUrl: auth.photoURL,
         active: true,
         createdAt: DateTime.now(),
-        desa: desa,
+        desa: null,
         email: email,
-        idPuskesmas: puskesmasRef?.path,
+        idPuskesmas: null,
         nama: nama,
-        nip: nip,
-        noHp: noHp,
-        puskesmas: selectedPuskesmas?['nama'],
+        nip: null,
+        noHp: '',
+        puskesmas: null,
         role: role,
         kategoriBidan: bidanKind,
-        namaPraktik: namaPraktik,
-        alamatPraktik: alamatPraktik,
+        namaPraktik: null,
+        alamatPraktik: null,
         subscription: Subscription(),
         trial: Trial(expiryDate: accessDuration, startDate: now, used: true),
         premiumUntil: accessDuration,
@@ -177,5 +175,3 @@ class RegisterCubit extends Cubit<RegisterState> {
     }
   }
 }
-
-class requried {}
