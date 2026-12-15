@@ -6,6 +6,7 @@ import 'dart:io';
 
 import 'package:bloc/bloc.dart';
 import 'package:cloud_functions/cloud_functions.dart';
+import 'package:flutter/foundation.dart';
 import 'package:ebidan/common/constants.dart';
 import 'package:ebidan/common/utility/remote_config_helper.dart';
 import 'package:ebidan/common/utility/subscription_helper.dart';
@@ -34,21 +35,29 @@ class SubscriptionCubit extends Cubit<SubscriptionState> {
   final FirebaseFunctions _functions = FirebaseFunctions.instanceFor(
     region: 'asia-southeast2',
   );
-  late StreamSubscription<List<PurchaseDetails>> _purchaseSubscription;
+  StreamSubscription<List<PurchaseDetails>>? _purchaseSubscription;
   List<ProductDetails> _products = [];
 
   SubscriptionCubit({required this.user}) : super(SubscriptionInitial());
 
   void _listenToPurchaseUpdates() {
+    // Batalkan listener lama — initStoreInfo bisa terpanggil lebih dari
+    // sekali, dan listener ganda membuat event yang sama diproses berulang.
+    _purchaseSubscription?.cancel();
     _purchaseSubscription = _inAppPurchase.purchaseStream.listen(
       (List<PurchaseDetails> purchaseDetailsList) {
         for (var purchase in purchaseDetailsList) {
-          print('purchase status: ${purchase.status}');
+          debugPrint(
+            'purchase status: ${purchase.status} '
+            'product=${purchase.productID} id=${purchase.purchaseID} '
+            'pendingComplete=${purchase.pendingCompletePurchase} '
+            'error=${purchase.error?.message}',
+          );
         }
         _handlePurchaseUpdates(purchaseDetailsList);
       },
       onDone: () {
-        _purchaseSubscription.cancel();
+        _purchaseSubscription?.cancel();
         emit(SubscriptionPurchaseCancelled());
       },
       onError: (Object error) {
@@ -167,11 +176,16 @@ class SubscriptionCubit extends Cubit<SubscriptionState> {
           break;
         case PurchaseStatus.purchased:
         case PurchaseStatus.restored:
+          debugPrint(
+            'Memproses pembelian: ${purchaseDetails.productID} '
+            '(langkah: verifikasi → saveSubscription → emit)',
+          );
           final bool valid = await _verifyPurchase(purchaseDetails);
           if (valid) {
             try {
               // Simpan ke backend menggunakan Cloud Function saveSubscription
               await _saveSubscription(purchaseDetails);
+              debugPrint('saveSubscription selesai, emit success');
               emit(
                 SubscriptionPurchaseSuccess(
                   purchaseDetails: purchaseDetails,
@@ -179,7 +193,7 @@ class SubscriptionCubit extends Cubit<SubscriptionState> {
                 ),
               );
             } catch (e) {
-              print('error: $e');
+              debugPrint('Gagal save/verify subscription: $e');
               emit(SubscriptionError('Gagal menyimpan ke server: $e'));
             }
           } else {
@@ -192,6 +206,7 @@ class SubscriptionCubit extends Cubit<SubscriptionState> {
 
       // Selesaikan pembelian tertunda
       if (purchaseDetails.pendingCompletePurchase) {
+        debugPrint('completePurchase: ${purchaseDetails.productID}');
         await _inAppPurchase.completePurchase(purchaseDetails);
       }
     }
@@ -221,19 +236,30 @@ class SubscriptionCubit extends Cubit<SubscriptionState> {
 
     final callable = _functions.httpsCallable('saveSubscription');
 
-    await callable.call({
-      'userId': uid,
-      'productId': purchaseDetails.productID,
-      'purchaseToken': purchaseToken,
-      'orderId': orderId ?? purchaseDetails.purchaseID,
-      'platform': platform,
-    });
+    // Timeout eksplisit: callable yang menggantung tidak boleh membiarkan
+    // UI stuck di loading selamanya (default SDK bisa sangat lama).
+    await callable
+        .call({
+          'userId': uid,
+          'productId': purchaseDetails.productID,
+          'purchaseToken': purchaseToken,
+          'orderId': orderId ?? purchaseDetails.purchaseID,
+          'platform': platform,
+        })
+        .timeout(const Duration(seconds: 30));
 
-    print('✅ Subscription tersimpan di backend.');
+    debugPrint('✅ Subscription tersimpan di backend.');
+
+    if (purchaseToken == null) {
+      throw Exception(
+        'purchaseToken tidak tersedia (platform: $platform) — '
+        'verifikasi tidak bisa dijalankan',
+      );
+    }
 
     await SubscriptionHelper.verify(
       productId: purchaseDetails.productID,
-      purchaseToken: purchaseToken!,
+      purchaseToken: purchaseToken,
       user: user,
     );
   }
@@ -280,7 +306,7 @@ class SubscriptionCubit extends Cubit<SubscriptionState> {
   // Bersihkan stream saat Cubit dibuang
   @override
   Future<void> close() {
-    _purchaseSubscription.cancel();
+    _purchaseSubscription?.cancel();
     return super.close();
   }
 }
