@@ -108,6 +108,6 @@ jobs:
           serviceAccountJson: service-account.json
           packageName: id.ebidan.aos
           releaseFiles: build/app/outputs/bundle/prodRelease/app-prod-release.aab
-          mappingFiles: build/app/outputs/mapping/prodRelease/mapping.txt
-          track: internal
+          mappingFile: build/app/outputs/mapping/prodRelease/mapping.txt
+          tracks: internal
           status: completed

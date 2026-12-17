@@ -33,13 +33,15 @@ android {
         applicationId "id.ebidan.aos"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        // minSdk 23: camera_android_camerax (plugin camera) butuh API 23+,
-        // dan CI pin Flutter 3.32.8 yang default flutter.minSdkVersion masih
-        // 21 (fix CI deploy_playstore.yml, Des 2026).
+        // minSdk 24: kebijakan Google Play Des 2026 — "Play automatic
+        // protection" menolak App Bundle dengan minSdk di bawah 24.
+        // (camera_android_camerax hanya butuh 23+, jadi 24 aman; sebelumnya
+        // 23, dan CI pin Flutter 3.32.8 yang default flutter.minSdkVersion
+        // masih 21 — fix CI deploy_playstore.yml, Des 2026.)
         // Ditulis via variabel (bukan literal langsung) karena `flutter build`
         // menulis-ulang `minSdkVersion = <angka>` kembali ke
         // flutter.minSdkVersion setiap kali jalan ("Upgrading build.gradle").
-        def minSdkFloor = 23
+        def minSdkFloor = 24
         minSdkVersion = minSdkFloor
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
