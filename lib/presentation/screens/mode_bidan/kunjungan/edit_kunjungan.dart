@@ -94,6 +94,7 @@ class _EditKunjunganState extends State<EditKunjunganScreen> {
     tfuController.text = kunjungan?.tfu ?? '';
     ukController.text = kunjungan!.uk!;
     terapiController.text = kunjungan!.terapi ?? '';
+    nextSfController.text = kunjungan?.nextSf?.toString() ?? '';
     _selectedStatusKunjungan = kunjungan?.status ?? '';
     _createdAt = kunjungan!.createdAt ?? DateTime.now();
   }
