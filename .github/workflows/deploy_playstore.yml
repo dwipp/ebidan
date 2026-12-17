@@ -22,7 +22,11 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.32.8'
+          # Harus >= 3.44: pubspec.lock mengunci in_app_purchase_android
+          # 0.5.5 (Billing Library 9) yang butuh Flutter >= 3.44. Dengan
+          # Flutter lebih tua, pub get diam-diam resolve ulang ke plugin
+          # 0.4.x (Billing 7.1.1) dan Play MENOLAK upload-nya.
+          flutter-version: '3.44.9'
           cache: true
 
       - name: Decode keystore
@@ -39,7 +43,7 @@ jobs:
             EOF
 
       - name: Get dependencies
-        run: flutter pub get
+        run: flutter pub get --enforce-lockfile
     
       - name: Create google-services.json (prod)
         run: |
