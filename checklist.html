@@ -1,6 +1,6 @@
 <title>Review ebidan</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="claude:search" content="Pusat pelacakan review proyek ebidan: status pengerjaan (sudah dan harus dikerjakan), daftar lengkap 15 temuan review keamanan, stabilitas, dan kualitas kode dengan referensi file, serta urutan perbaikan yang disarankan. Kini juga mencakup status rilis Play Store dan jadwal deploy production.">
+<meta name="claude:search" content="Pusat pelacakan review proyek ebidan dalam tampilan tab: ringkasan status rilis dan langkah berjalan, temuan yang perlu diperbaiki dikelompokkan per tingkat (kritis/tinggi/sedang), temuan yang sudah diperbaiki, keputusan produk, dan rencana perbaikan berikutnya.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
 
@@ -9,8 +9,8 @@
    Pusat pelacakan review ebidan — satu sistem visual dengan
    branches-ebidan.html & production-checklist-ebidan.html:
    netral hijau-klinis, aksen teal, Sora/Inter/JetBrains Mono.
-   Struktur: status rilis → sudah dikerjakan → harus dikerjakan
-   → daftar 15 temuan (filter severity) → urutan perbaikan.
+   Struktur tab (17 Des 2026): Ringkasan → Perlu diperbaiki
+   (dikelompokkan per level) → Sudah diperbaiki → Keputusan → Rencana.
    ==================================== */
 :root {
   --bg: #f4f6f4;
@@ -112,6 +112,46 @@ h2 {
 }
 h2:first-of-type { border-top: none; padding-top: 0; }
 
+/* ---------- tab ---------- */
+.tab-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .15rem;
+  border-bottom: 2px solid var(--line);
+  margin-bottom: 1.6rem;
+}
+.tab-btn {
+  font: inherit;
+  font-size: .86rem;
+  font-weight: 600;
+  font-family: "Sora", sans-serif;
+  color: var(--muted);
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -2px;
+  padding: .55rem .9rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  white-space: nowrap;
+}
+.tab-btn:hover { color: var(--fg); }
+.tab-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 6px; }
+.tab-btn[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+.tab-count {
+  font-family: "JetBrains Mono", monospace;
+  font-size: .66rem;
+  font-weight: 500;
+  background: var(--surface-2);
+  border-radius: 999px;
+  padding: .08rem .45rem;
+  color: var(--muted);
+}
+.tab-btn[aria-selected="true"] .tab-count { background: var(--accent-soft); color: var(--accent); }
+.tab-panel[hidden] { display: none; }
+
 /* ---------- status rilis ---------- */
 .status-grid {
   display: grid;
@@ -140,7 +180,7 @@ h2:first-of-type { border-top: none; padding-top: 0; }
 .status-value { font-family: "Sora", sans-serif; font-weight: 600; font-size: .95rem; margin-top: .15rem; }
 .status-tile p { font-size: .76rem; color: var(--muted); margin: .3rem 0 0; }
 
-/* ---------- timeline selesai ---------- */
+/* ---------- daftar selesai ---------- */
 .done-list { list-style: none; margin: 0; padding: 0; }
 .done-list li {
   position: relative;
@@ -208,23 +248,6 @@ h2:first-of-type { border-top: none; padding-top: 0; }
   padding: .1rem .5rem;
   white-space: nowrap;
 }
-
-/* ---------- filter ---------- */
-.filter-row { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1.25rem; }
-.filter-btn {
-  font: inherit;
-  font-size: .82rem;
-  font-weight: 500;
-  color: var(--muted);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  padding: .35rem .95rem;
-  cursor: pointer;
-}
-.filter-btn:hover { border-color: var(--accent); color: var(--fg); }
-.filter-btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
-.filter-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* ---------- temuan ---------- */
 .sev-section { margin-bottom: 2rem; }
@@ -326,321 +349,415 @@ footer {
 @media (max-width: 480px) {
   .status-grid { gap: .5rem; }
   .finding { padding: .9rem 1rem; }
+  .tab-btn { padding: .5rem .6rem; }
 }
 </style>
 
 <div class="wrap">
 
 <header class="masthead">
-  <p class="eyebrow">Pusat Pelacakan Review · Diperbarui 15 Desember 2026</p>
+  <p class="eyebrow">Pusat Pelacakan Review · Diperbarui 17 Desember 2026</p>
   <h1>Review &amp; Perbaikan ebidan</h1>
-  <p class="lede">Halaman tunggal untuk memantau pemulihan dari hasil review 14 Desember 2026: status rilis yang sedang berjalan, apa yang sudah dikerjakan, apa yang harus dikerjakan, daftar lengkap temuan, dan urutan perbaikan yang disarankan.</p>
+  <p class="lede">Halaman tunggal untuk memantau pemulihan dari hasil review 14 Desember 2026 — kini dalam tampilan tab: ringkasan langkah yang berjalan, temuan yang perlu diperbaiki per tingkat, temuan yang sudah selesai, keputusan produk, dan rencana berikutnya.</p>
   <div class="meta-row">
     <span class="meta-chip">branch develop</span>
-    <span class="meta-chip">dev: terlindungi penuh &amp; teruji</span>
-    <span class="meta-chip">17 temuan · 7 selesai · 3 sebagian · 6 terbuka</span>
+    <span class="meta-chip">rilis: 0.20.0+30 tayang di production</span>
+    <span class="meta-chip">17 temuan · 8 diperbaiki · 3 sebagian · 6 terbuka · 1 keputusan</span>
     <span class="meta-chip">halaman pasangan: production-checklist-ebidan.html</span>
   </div>
 </header>
 
-<!-- ================= STATUS SAAT INI ================= -->
-<h2>Status saat ini</h2>
-<div class="status-grid">
-  <div class="status-tile t-done">
-    <div class="status-label">Dev &amp; CI</div>
-    <div class="status-value">Selesai ✓</div>
-    <p>Functions + rules ter-deploy ke dev &amp; prod; CI Play Store hijau setelah fix minSdk.</p>
+<!-- ================= TAB BAR ================= -->
+<nav class="tab-bar" role="tablist" aria-label="Bagian halaman">
+  <button class="tab-btn" role="tab" data-tab="ringkasan" aria-selected="true" aria-controls="panel-ringkasan" id="tab-ringkasan">Ringkasan</button>
+  <button class="tab-btn" role="tab" data-tab="perlu" aria-selected="false" aria-controls="panel-perlu" id="tab-perlu">Perlu diperbaiki <span class="tab-count">8</span></button>
+  <button class="tab-btn" role="tab" data-tab="selesai" aria-selected="false" aria-controls="panel-selesai" id="tab-selesai">Sudah diperbaiki <span class="tab-count">8</span></button>
+  <button class="tab-btn" role="tab" data-tab="keputusan" aria-selected="false" aria-controls="panel-keputusan" id="tab-keputusan">Keputusan</button>
+  <button class="tab-btn" role="tab" data-tab="rencana" aria-selected="false" aria-controls="panel-rencana" id="tab-rencana">Rencana</button>
+</nav>
+
+<!-- ================= TAB: RINGKASAN ================= -->
+<section class="tab-panel" id="panel-ringkasan" role="tabpanel" aria-labelledby="tab-ringkasan" data-panel="ringkasan">
+
+  <h2>Status saat ini</h2>
+  <div class="status-grid">
+    <div class="status-tile t-done">
+      <div class="status-label">Dev &amp; CI</div>
+      <div class="status-value">Selesai ✓</div>
+      <p>Functions + rules ter-deploy; CI Play Store hijau dengan Flutter 3.44.9, Billing 9.1.0, R8 + obfuscation aktif.</p>
+    </div>
+    <div class="status-tile t-done">
+      <div class="status-label">Play Store</div>
+      <div class="status-value">0.20.0+30 tayang production</div>
+      <p>Teruji di internal testing, lalu di-promote ke production track (17 Des) bersama deploy functions prod.</p>
+    </div>
+    <div class="status-tile t-wait">
+      <div class="status-label">Adopsi update</div>
+      <div class="status-value">Berjalan — pantau</div>
+      <p>Rules prod menutup akses kode akses client sebelum semua pengguna update; risiko versi lama menyusut seiring adopsi.</p>
+    </div>
   </div>
-  <div class="status-tile t-done">
-    <div class="status-label">Play Store</div>
-    <div class="status-value">Rilis 0.19.0+29 tayang</div>
-    <p>Production track ter-distribute via CI. Catatan: build tayang masih membawa bug stuck pembelian — update perlu segera.</p>
-  </div>
-  <div class="status-tile t-wait">
-    <div class="status-label">Rules prod</div>
-    <div class="status-value">Ter-deploy lebih awal</div>
-    <p>Rules baru aktif di prod sebelum adopsi ≥ 80% — versi lama gagal validasi kode akses sampai update. Pantau.</p>
-  </div>
-</div>
-<p style="font-size:.84rem;color:var(--muted)">Catatan penting: <strong style="color:var(--fg)">rules prod di-deploy sebelum mayoritas pengguna update</strong> — versi lama masih membaca <code class="inline">access_code</code> langsung dari client dan sekarang ditolak rules. Mitigasi: rilis update yang membawa callable <code class="inline">redeemAccessCode</code> secepatnya (langkah 1 di bagian "Harus dikerjakan").</p>
+  <p style="font-size:.84rem;color:var(--muted)">Catatan penting: <strong style="color:var(--fg)">0.20.0+30 tayang dan functions #17 sudah aktif di prod</strong> — selama pengguna versi lama (≤ 0.19.0+29) masih ada, validasi kode akses mereka bisa gagal karena rules menutup akses client. Risiko menyusut seiring adopsi; pantau keluhan &amp; log (langkah 3 di bawah).</p>
 
-<!-- ================= SUDAH DIKERJAKAN ================= -->
-<h2>Yang sudah dikerjakan</h2>
-<ul class="done-list">
-  <li><strong>Keamanan backend:</strong> 4 endpoint recalculate + <span class="commit">migratePremiumUntil</span> terkunci dengan header <code class="inline">x-recalc-key</code> (secret <span class="commit">RECALC_SECRET</span>, timing-safe) — menutup risiko penulisan ulang statistics dan cost amplification. <span class="commit">1a87367</span> <span class="commit">d3fb182</span></li>
-  <li><strong>Kode akses pindah ke server:</strong> callable <span class="commit">redeemAccessCode</span> memvalidasi kedaluwarsa, kuota, dan pemakaian per-user dalam satu transaksi; menulis <span class="commit">premium_until</span> dari auth.uid; mode <span class="commit">validateOnly</span> untuk registrasi. <span class="commit">8a8d07e</span></li>
-  <li><strong>firestore.rules fase 1</strong> masuk repo: access_code ditutup total dari client, koleksi lain meniru perilaku lama dengan TODO fase 2. <span class="commit">8a8d07e</span></li>
-  <li><strong>Subscription:</strong> userId kini dari token auth (bukan body request) — versi lama tetap kompatibel. <span class="commit">241bfdd</span></li>
-  <li><strong>Model null-safe:</strong> crash hydrated state hilang — semua parsing tanggal lewat <span class="commit">Utils.toDateTime</span>, 18 field Bumil diberi fallback, SubscriptionHelper di-null-check + copyWith. <span class="commit">ccaf313</span></li>
-  <li><strong>Test pertama:</strong> 5 test serializer model, semuanya hijau. <span class="commit">2f0d0f4</span></li>
-  <li><strong>Toolchain Android:</strong> Gradle 8.14.3, AGP 8.11.1, Kotlin 2.2.20 — warning Flutter hilang. <span class="commit">f8c457f</span></li>
-  <li><strong>Play Billing 9.1.0</strong> (via in_app_purchase 3.3.2 / android 0.5.5) — memenuhi kebijakan Billing 8+; alur pembelian perlu diuji di internal testing. <span class="commit">b702049</span></li>
-  <li><strong>build_release.sh:</strong> kini membawa <span class="commit">--dart-define=APP_ENV=prod</span> — tanpa ini AAB produksi justru terhubung ke project dev. <span class="commit">994789a</span></li>
-  <li><strong>Operasional dev:</strong> RECALC_SECRET di-set, semua functions ter-deploy ke dev, firestore.rules ter-deploy ke dev, lulus uji di HP.</li>
-  <li><strong>CI Play Store hijau:</strong> akar masalah 4 run gagal = minSdk 21 vs camera_android_camerax (butuh API 23); CI pin Flutter 3.32.8 yang default-nya 21. minSdk 23 eksplisit via variabel gradle (flutter build menulis-ulang nilai literal). <span class="commit">7305525</span></li>
-  <li><strong>firestore.rules sinkron + diperketat:</strong> rules console masuk repo (koreksi: paste pertama ternyata rules project dice), lalu pengetatan — bidan: role/active terkunci dari client, create dipaksa role "Bidan"; kunjungan: versi ketat diaktifkan; puskesmas: write ditutup. <span class="commit">68622fa</span> <span class="commit">426c7e4</span></li>
-  <li><strong>Functions + rules prod ter-deploy:</strong> redeemAccessCode, saveSubscription, verifySubscription, recalc + rules baru aktif di ebidan-prod — lebih awal dari rencana adopsi (risiko: lihat catatan status).</li>
-  <li><strong>packageName dinamis (#7):</strong> subscription_helper mengirim packageName dari package_info_plus; URL toko update (auth_gate + snackbar) digabung di helper baru store_links.dart dengan fallback platform-aware. <span class="commit">a21f80a</span></li>
-  <li><strong>Alur pembelian subscription diperbaiki + teruji:</strong> pembayaran nyata sukses tapi app stuck di loading — listener purchase stream kini dibatalkan sebelum re-register, callable saveSubscription diberi timeout 30 detik, guard purchaseToken, log per langkah. Teruji end-to-end dengan pembelian nyata di Play. <span class="commit">88eade0</span></li>
-  <li><strong>Rilis:</strong> 0.19.0+29 tayang di production track Play Store (via CI, setelah fix minSdk).</li>
-  <li><strong>Laporan pendukung:</strong> <span class="commit">checklist.html</span> (halaman ini), <span class="commit">branches-ebidan.html</span>, <span class="commit">production-checklist-ebidan.html</span>.</li>
-  <li><strong>Keputusan produk yang dicatat:</strong> kredensial reviewer dipertahankan (khusus Play Store reviewer) · kode akses tetap opsional (bypass dipertahankan) · trial 30 hari tetap ditulis client (pembatasan penuh menunggu rules fase 2).</li>
-</ul>
+  <h2>Yang harus dikerjakan</h2>
+  <p style="font-size:.88rem;color:var(--muted);margin-top:0">Tujuh langkah berikut, berurutan. Langkah 1 sudah selesai 17 Des — rilis 0.20.0+30 tayang di production dan functions #17 aktif di prod.</p>
+  <ol class="order-list" style="counter-reset:ord">
+    <li>
+      <span class="when">SELESAI 17 DES</span>
+      <strong>Rilis 0.20.0+30 ke production + deploy functions prod</strong>
+      <p>Teruji di internal testing (login + kode akses, pembelian subscription sampai completePurchase + restore, scan KTP, statistik + PDF), lalu di-promote ke production track. Functions #17 (trigger statistik + SF crossing) ter-deploy ke prod bersamaan — syarat "app &amp; functions berangkat bersama" terpenuhi.</p>
+    </li>
+    <li>
+      <span class="when">SELESAI 17 DES</span>
+      <strong>Uji &amp; commit perbaikan functions (#17), lalu deploy dev</strong>
+      <p>Uji Level 1–3 (unit test, emulator, project dev) lolos semua pada 17 Des. Functions ter-deploy ke dev; commit <span class="commit">b7af86e</span> + <span class="commit">ecf33da</span>. Sisa: deploy functions ke prod bersama siklus rilis berikutnya.</p>
+    </li>
+    <li>
+      <span class="when">SEKARANG</span>
+      <strong>Verifikasi end-to-end di versi production</strong>
+      <p>Uji di HP dengan build yang di-install dari production track (bukan internal): registrasi + kode akses, tebus ganda ditolak, pengguna premium lama tetap terbaca, beli subscription beneran sampai completePurchase, restore langganan.</p>
+    </li>
+    <li>
+      <span class="when">BEBERAPA HARI</span>
+      <strong>Pantau prod &amp; keluhan versi lama</strong>
+      <p><code class="inline">firebase functions:log --project ebidan-prod</code> (fokus: redeemAccessCode, saveSubscription, verifySubscription, RTDN) dan keluhan pengguna versi lama soal kode akses — rules menutup akses client lebih awal dari rencana. Detail lengkap: production-checklist-ebidan.html.</p>
+    </li>
+    <li>
+      <span class="when">SPRINT BERIKUTNYA</span>
+      <strong>#10 totalResti &amp; #9 foto KTP</strong>
+      <p>totalResti: angka laporan klinis salah — definisikan aturan dulu (usulan: pasien dengan ≥ 1 faktor risiko dihitung 1), lalu perbaiki di statistic_model dan PDF. Foto KTP: hapus frame kamera di blok finally + clamp crop bounds — murah, dampak privasi besar.</p>
+    </li>
+    <li>
+      <span class="when">KEMUDIAN</span>
+      <strong>Perbaikan kecil #8 / #12 / #13 / #14</strong>
+      <p>APP_ENV gagal-cepat di main(), kamera KTP rapuh (firstWhere orElse + mounted), cubit ganda (StatisticCubit &amp; ConnectivityCubit), side effect Firestore di build() home. Masing-masing di bawah 1 jam.</p>
+    </li>
+    <li>
+      <span class="when">JANGKA MENENGAH</span>
+      <strong>Verifikasi iOS, rules fase 2, arsitektur</strong>
+      <p>verifySubscription masih Android-only — iOS butuh App Store Server API di functions (sisa #7). Rules fase 2: kunci premium/trial, statistics per-owner, hash kode akses. Arsitektur: dedup layar add/edit, perluas test, aktifkan lints ketat, bersihkan l10n &amp; print (#15).</p>
+    </li>
+  </ol>
 
-<!-- ================= HARUS DIKERJAKAN ================= -->
-<h2>Yang harus dikerjakan</h2>
-<p style="font-size:.88rem;color:var(--muted);margin-top:0">Tujuh langkah berikut, berurutan. Langkah 1 harus segera: build yang tayang di Play Store masih membawa bug pada alur pembayaran.</p>
-<ol class="order-list" style="counter-reset:ord">
-  <li>
-    <span class="when">SEGERA</span>
-    <strong>Rilis update ke Play Store</strong>
-    <p>Build tayang 0.19.0+29 membawa bug stuck pembelian — pengguna yang subscribe versi itu dibayar tapi app menggantung, dan pembelian tanpa acknowledge di-refund Google otomatis ±3 hari. Update juga membawa #7 (packageName), perbaikan double-count SF saat edit kunjungan, dan berhenti membiarkan versi lama gagal validasi kode akses. Jalur: merge develop → master, bump version, CI deploy otomatis.</p>
-  </li>
-  <li>
-    <span class="when">SELESAI 17 DES</span>
-    <strong>Uji &amp; commit perbaikan functions (#17), lalu deploy dev</strong>
-    <p>Uji Level 1–3 (unit test, emulator, project dev) lolos semua pada 17 Des. Functions ter-deploy ke dev; commit <span class="commit">b7af86e</span> + <span class="commit">ecf33da</span>. Sisa: deploy functions ke prod bersama siklus rilis berikutnya.</p>
-  </li>
-  <li>
-    <span class="when">SETELAH RILIS</span>
-    <strong>Verifikasi end-to-end prod</strong>
-    <p>Uji di HP versi production: registrasi + kode akses, tebus ganda ditolak, pengguna premium lama tetap terbaca, beli subscription beneran sampai completePurchase, restore langganan.</p>
-  </li>
-  <li>
-    <span class="when">BEBERAPA HARI</span>
-    <strong>Pantau prod &amp; keluhan versi lama</strong>
-    <p><code class="inline">firebase functions:log --project ebidan-prod</code> (fokus: redeemAccessCode, saveSubscription, verifySubscription, RTDN) dan keluhan pengguna versi lama soal kode akses — rules menutup akses client lebih awal dari rencana. Detail lengkap: production-checklist-ebidan.html.</p>
-  </li>
-  <li>
-    <span class="when">SPRINT BERIKUTNYA</span>
-    <strong>#10 totalResti &amp; #9 foto KTP</strong>
-    <p>totalResti: angka laporan klinis salah — definisikan aturan dulu (usulan: pasien dengan ≥ 1 faktor risiko dihitung 1), lalu perbaiki di statistic_model dan PDF. Foto KTP: hapus frame kamera di blok finally + clamp crop bounds — murah, dampak privasi besar.</p>
-  </li>
-  <li>
-    <span class="when">KEMUDIAN</span>
-    <strong>Perbaikan kecil #8 / #12 / #13 / #14</strong>
-    <p>APP_ENV gagal-cepat di main(), kamera KTP rapuh (firstWhere orElse + mounted), cubit ganda (StatisticCubit &amp; ConnectivityCubit), side effect Firestore di build() home. Masing-masing di bawah 1 jam.</p>
-  </li>
-  <li>
-    <span class="when">JANGKA MENENGAH</span>
-    <strong>Verifikasi iOS, rules fase 2, arsitektur</strong>
-    <p>verifySubscription masih Android-only — iOS butuh App Store Server API di functions (sisa #7). Rules fase 2: kunci premium/trial, statistics per-owner, hash kode akses. Arsitektur: dedup layar add/edit, perluas test, aktifkan lints ketat, bersihkan l10n &amp; print (#15).</p>
-  </li>
-</ol>
+  <h2>Isi rilis 0.20.0+30 (tayang di production)</h2>
+  <p style="font-size:.88rem;color:var(--muted);margin-top:0">Semua perubahan berikut sudah teruji dan ter-commit — terbawa di build 0.20.0+30 yang tayang sejak 17 Des. Functions #17 sudah aktif di prod.</p>
+  <ul class="done-list">
+    <li><strong>Fix stuck pembelian (#16)</strong> — listener purchase tidak lagi terdaftar ganda, timeout 30 detik di saveSubscription, guard purchaseToken. Teruji end-to-end dengan pembelian nyata di Play. <span class="commit">88eade0</span></li>
+    <li><strong>packageName dinamis (#7)</strong> — via package_info_plus; iOS tidak lagi mengirim nama paket Android. <span class="commit">a21f80a</span></li>
+    <li><strong>Registrasi minimalis (#11)</strong> — signup hanya nama/email/role/kategori; data lengkap via Edit Profil. <span class="commit">02a991f</span></li>
+    <li><strong>Crash restore hydrated state (#6)</strong> — parse tanggal dengan fallback di 7 model; dikunci 5 test serializer.</li>
+    <li><strong>Trigger statistik &amp; akurasi SF (#17)</strong> — early-exit update tidak relevan, SF +1 hanya saat ambang diseberangi. Teruji unit test, emulator, dan project dev (17 Des). <span class="commit">b7af86e</span></li>
+    <li><strong>Fix double-count SF saat edit kunjungan</strong> — sf_count korektif (kurangi next_sf lama + tambah yang baru), field Pemberian SF ter-prefill di layar edit. <span class="commit">ecf33da</span></li>
+    <li><strong>Keamanan functions &amp; rules</strong> — 4 endpoint recalculate + migratePremiumUntil terkunci header secret; redeem kode akses server-side callable; role/active terkunci rules; firestore.rules jadi source of truth di repo.</li>
+    <li><strong>Infrastruktur rilis</strong> — minSdk 24 (kebijakan Play; Android 6.0 ke bawah tidak lagi didukung), Play Billing 9.1.0 (syarat Play ≥ 8.0), R8 penuh + obfuscation Dart dengan mapping.txt &amp; simbol native ter-upload ke Play Console.</li>
+  </ul>
+  <p style="font-size:.84rem;color:var(--muted)">App baru dan functions baru sudah berangkat bersama di prod (17 Des) — syarat aman deploy terpenuhi. Sisa keputusan terpisah: nilai SF historis yang sudah menggembung tidak dikoreksi otomatis — reset manual bila diinginkan.</p>
 
-<!-- ================= SIAP RILIS ================= -->
-<h2>Siap rilis ke Play Store</h2>
-<p style="font-size:.88rem;color:var(--muted);margin-top:0">Semua perubahan berikut sudah teruji dan ter-commit di develop — berangkat bersama update berikutnya (merge develop → master, bump version, CI deploy otomatis; functions ikut deploy prod).</p>
-<ul class="done-list">
-  <li><strong>Fix stuck pembelian (#16)</strong> — listener purchase tidak lagi terdaftar ganda, timeout 30 detik di saveSubscription, guard purchaseToken. Teruji end-to-end dengan pembelian nyata di Play. <span class="commit">88eade0</span></li>
-  <li><strong>packageName dinamis (#7)</strong> — via package_info_plus; iOS tidak lagi mengirim nama paket Android. <span class="commit">a21f80a</span></li>
-  <li><strong>Registrasi minimalis (#11)</strong> — signup hanya nama/email/role/kategori; data lengkap via Edit Profil. <span class="commit">02a991f</span></li>
-  <li><strong>Crash restore hydrated state (#6)</strong> — parse tanggal dengan fallback di 7 model; dikunci 5 test serializer.</li>
-  <li><strong>Trigger statistik &amp; akurasi SF (#17)</strong> — early-exit update tidak relevan, SF +1 hanya saat ambang diseberangi. Teruji unit test, emulator, dan project dev (17 Des). <span class="commit">b7af86e</span></li>
-  <li><strong>Fix double-count SF saat edit kunjungan</strong> — sf_count korektif (kurangi next_sf lama + tambah yang baru), field Pemberian SF ter-prefill di layar edit. <span class="commit">ecf33da</span></li>
-  <li><strong>Keamanan functions &amp; rules</strong> — 4 endpoint recalculate + migratePremiumUntil terkunci header secret; redeem kode akses server-side callable; role/active terkunci rules; firestore.rules jadi source of truth di repo.</li>
-</ul>
-<p style="font-size:.84rem;color:var(--muted)">Urutan aman: app baru dan functions baru berangkat bersama di rilis yang sama — trigger statistik baru menghitung ambang dari sf_count, jadi jangan deploy functions prod lebih dulu selagi client lama masih menulis sf_count secara aditif. Nilai SF historis yang sudah menggembung tidak dikoreksi otomatis — reset manual bila diinginkan (keputusan terpisah).</p>
-
-<!-- ================= TEMUAN ================= -->
-<h2>Daftar temuan review</h2>
-<div class="filter-row" role="group" aria-label="Filter temuan per tingkat">
-  <button class="filter-btn" data-filter="all" aria-pressed="true">Semua 17</button>
-  <button class="filter-btn" data-filter="kritis" aria-pressed="false">Kritis 5</button>
-  <button class="filter-btn" data-filter="tinggi" aria-pressed="false">Tinggi 4</button>
-  <button class="filter-btn" data-filter="sedang" aria-pressed="false">Sedang 8</button>
-</div>
-
-<!-- ============ KRITIS ============ -->
-<section class="sev-section" data-sev="kritis">
-  <div class="sev-head">
-    <span class="sev-dot" style="background:var(--crit)"></span>
-    <h3>Kritis — keamanan</h3>
-    <span class="sev-note">4 dari 5 ditangani</span>
-  </div>
-
-  <article class="finding kritis">
-    <h4><span class="finding-num">1</span>4 endpoint <code class="inline">recalculate</code> tanpa autentikasi<span class="status-pill fixed">DIPERBAIKI</span></h4>
-    <p>Semua endpoint rekalkulasi kini menolak request tanpa header <code class="inline">x-recalc-key</code> yang cocok dengan secret <span class="commit">RECALC_SECRET</span> (timing-safe). <span class="commit">migratePremiumUntil</span> yang punya risiko sama (full-scan + batch write tanpa auth) ikut terkunci. Aktif di dev; prod menyusul lewat deploy functions.</p>
-    <div class="refs"><code>functions/modules/recalc_auth.js</code><code>functions/modules/*/recalculate_*.js</code><code>migrate_premium_until.js</code></div>
-  </article>
-
-  <article class="finding kritis">
-    <h4><span class="finding-num">2</span>Kredensial reviewer di Remote Config<span class="status-pill decided">DIPERTAHANKAN</span></h4>
-    <p>Keputusan 14 Des: kredensial dipertahankan karena memang khusus akun Play Store reviewer. Risiko diterima — pastikan akun reviewer hanya punya akses minimal. Sisa TODO kecil: bungkus <code class="inline">signInForReviewer</code> dengan try/catch agar password salah tidak melempar exception tak tertangani.</p>
-    <div class="refs"><code>lib/common/utility/remote_config_helper.dart:40-41</code><code>lib/state_management/auth/cubit/login_cubit.dart:91-95</code></div>
-  </article>
-
-  <article class="finding kritis">
-    <h4><span class="finding-num">3</span>Kode akses client-side dan bisa dilewati<span class="status-pill fixed">DIPERBAIKI</span></h4>
-    <p>Validasi &amp; penebusan kini lewat callable server-side dalam satu transaksi; client tidak lagi membaca koleksi access_code (tertutup di rules fase 1). Sesuai keputusan, tombol "lanjut tanpa kode akses" tetap ada. Sisa TODO: kode masih belum di-hash di Firestore.</p>
-    <div class="refs"><code>functions/modules/access_code/redeem_access_code.js</code><code>lib/state_management/access_code/cubit/*.dart</code><code>firestore.rules</code></div>
-  </article>
-
-  <article class="finding kritis">
-    <h4><span class="finding-num">4</span>Registrasi menulis role, active, trial dari client<span class="status-pill partial">SEBAGIAN</span></h4>
-    <p>Bagian subscription aman: userId dari token auth di verifySubscription &amp; saveSubscription. Role/active kini terkunci via rules (15 Des): create dipaksa role "Bidan", update dilarang menyentuh role/active — penyetaraan di register_cubit tidak lagi diperlukan. Tersisa trial 30 hari tetap ditulis client — sesuai keputusan, ditutup di rules fase 2. <span class="commit">426c7e4</span></p>
-    <div class="refs"><code>lib/state_management/auth/cubit/register_cubit.dart:129-153</code><code>firestore.rules</code></div>
-  </article>
-
-  <article class="finding kritis">
-    <h4><span class="finding-num">5</span>Firestore rules tidak ada di repo<span class="status-pill fixed">DIPERBAIKI</span></h4>
-    <p>firestore.rules masuk repo dan jadi source of truth: sinkron rules console (15 Des — koreksi: paste pertama ternyata rules project dice), lalu diperketat (bidan role/active, kunjungan, puskesmas) dan ter-deploy ke prod. Alur kerja: edit di repo → <code class="inline">firebase deploy --only firestore:rules</code>, tidak lagi via console. Fase 2 (premium/trial, statistics per-owner, hash kode akses) jangka menengah. <span class="commit">68622fa</span> <span class="commit">426c7e4</span></p>
-    <div class="refs"><code>firestore.rules</code><code>firebase.json</code></div>
-  </article>
 </section>
 
-<!-- ============ TINGGI ============ -->
-<section class="sev-section" data-sev="tinggi">
-  <div class="sev-head">
-    <span class="sev-dot" style="background:var(--high)"></span>
-    <h3>Tinggi — stabilitas</h3>
-    <span class="sev-note">2 dari 4 selesai</span>
-  </div>
+<!-- ================= TAB: PERLU DIPERBAIKI ================= -->
+<section class="tab-panel" id="panel-perlu" role="tabpanel" aria-labelledby="tab-perlu" data-panel="perlu" hidden>
+  <p style="font-size:.88rem;color:var(--muted);margin-top:0">Delapan temuan yang masih butuh tindakan — termasuk yang sebagian dikerjakan. Dikelompokkan per tingkat: kritis (keamanan), tinggi (stabilitas), sedang (privasi &amp; kualitas).</p>
 
-  <article class="finding tinggi">
-    <h4><span class="finding-num">6</span>Crash saat restore hydrated state<span class="status-pill fixed">DIPERBAIKI</span></h4>
-    <p>Riwayat, Bumil, Persalinan, Bidan, AccessCode, Kehamilan, Kunjungan kini parse tanggal via <code class="inline">Utils.toDateTime</code> dengan fallback; field wajib diberi default. Dikunci 5 test. Cache lama yang "beracun" otomatis bisa di-restore tanpa clear storage.</p>
-    <div class="refs"><code>lib/data/models/*.dart</code><code>lib/common/Utils.dart</code><code>test/models/model_serialization_test.dart</code></div>
-  </article>
+  <!-- ============ KRITIS ============ -->
+  <section class="sev-section" data-sev="kritis">
+    <div class="sev-head">
+      <span class="sev-dot" style="background:var(--crit)"></span>
+      <h3>Kritis — keamanan</h3>
+      <span class="sev-note">1 temuan: sebagian</span>
+    </div>
 
-  <article class="finding tinggi">
-    <h4><span class="finding-num">7</span>Parse respons subscription tanpa null-check<span class="status-pill fixed">DIPERBAIKI</span></h4>
-    <p>SubscriptionHelper null-check bertahap + copyWith. packageName kini dinamis dari package_info_plus — iOS tidak lagi mengirim nama paket Android; URL toko update (auth_gate + snackbar) digabung di helper <code class="inline">store_links.dart</code>. <span class="commit">a21f80a</span> Sisa (jangka menengah): verifySubscription di functions masih Android-only — verifikasi pembelian iOS butuh App Store Server API.</p>
-    <div class="refs"><code>lib/common/utility/subscription_helper.dart</code><code>lib/common/utility/store_links.dart</code></div>
-  </article>
+    <article class="finding kritis">
+      <h4><span class="finding-num">4</span>Registrasi menulis role, active, trial dari client<span class="status-pill partial">SEBAGIAN</span></h4>
+      <p>Bagian subscription aman: userId dari token auth di verifySubscription &amp; saveSubscription. Role/active kini terkunci via rules (15 Des): create dipaksa role "Bidan", update dilarang menyentuh role/active — penyetaraan di register_cubit tidak lagi diperlukan. Tersisa trial 30 hari tetap ditulis client — sesuai keputusan, ditutup di rules fase 2. <span class="commit">426c7e4</span></p>
+      <div class="refs"><code>lib/state_management/auth/cubit/register_cubit.dart:129-153</code><code>firestore.rules</code></div>
+    </article>
+  </section>
 
-  <article class="finding tinggi">
-    <h4><span class="finding-num">8</span>APP_ENV default ke dev<span class="status-pill partial">SEBAGIAN</span></h4>
-    <p>Jalur rilis sudah aman: build_release.sh membawa <code class="inline">--dart-define=APP_ENV=prod</code>. Masih terbuka untuk jalur build lain: tambahkan gagal-cepat di main() — jika kReleaseMode dan APP_ENV != prod, lempar error sebelum init Firebase.</p>
-    <div class="refs"><code>build_release.sh</code><code>lib/configs/env.dart:4</code></div>
-  </article>
+  <!-- ============ TINGGI ============ -->
+  <section class="sev-section" data-sev="tinggi">
+    <div class="sev-head">
+      <span class="sev-dot" style="background:var(--high)"></span>
+      <h3>Tinggi — stabilitas</h3>
+      <span class="sev-note">1 temuan: sebagian</span>
+    </div>
 
-  <article class="finding tinggi">
-    <h4><span class="finding-num">16</span>Pembayaran subscription sukses tapi app stuck loading<span class="status-pill fixed">DIPERBAIKI</span></h4>
-    <p>Ditemukan saat uji pembelian nyata di Play (15 Des): pembayaran berhasil, app diam di <code class="inline">SubscriptionPurchasePending</code> — event purchased tidak pernah sampai ke callable. Fix: listener purchase stream dibatalkan sebelum re-register (sebelumnya bisa terdaftar ganda), timeout 30 detik di callable saveSubscription, guard purchaseToken, log per langkah. Teruji end-to-end dengan pembelian nyata. <span class="commit">88eade0</span> Dampak: build tayang 0.19.0+29 masih membawa bug ini — rilis update segera (lihat Harus dikerjakan #1).</p>
-    <div class="refs"><code>lib/state_management/mode_bidan/subscription/cubit/subscription_cubit.dart</code><code>lib/common/utility/subscription_helper.dart</code></div>
-  </article>
+    <article class="finding tinggi">
+      <h4><span class="finding-num">8</span>APP_ENV default ke dev<span class="status-pill partial">SEBAGIAN</span></h4>
+      <p>Jalur rilis sudah aman: build_release.sh membawa <code class="inline">--dart-define=APP_ENV=prod</code>. Masih terbuka untuk jalur build lain: tambahkan gagal-cepat di main() — jika kReleaseMode dan APP_ENV != prod, lempar error sebelum init Firebase.</p>
+      <div class="refs"><code>build_release.sh</code><code>lib/configs/env.dart:4</code></div>
+    </article>
+  </section>
+
+  <!-- ============ SEDANG ============ -->
+  <section class="sev-section" data-sev="sedang">
+    <div class="sev-head">
+      <span class="sev-dot" style="background:var(--med)"></span>
+      <h3>Sedang — privasi &amp; kualitas</h3>
+      <span class="sev-note">6 temuan: 5 terbuka + 1 sebagian</span>
+    </div>
+
+    <article class="finding sedang">
+      <h4><span class="finding-num">9</span>Foto hasil scan KTP tidak pernah dihapus<span class="status-pill open">TERBUKA</span></h4>
+      <p>Saat deteksi kartu gagal, frame kamera berisi seluruh KTP tertinggal di cache tanpa batas waktu. Hapus kedua file di blok finally setelah ekstraksi; clamp crop bounds; bungkus log PII dengan kDebugMode (108 print() di lib/).</p>
+      <div class="refs"><code>lib/presentation/widgets/ktp_camera.dart:124-150</code><code>lib/common/utility/ktp_extractor.dart:356-377</code></div>
+    </article>
+
+    <article class="finding sedang">
+      <h4><span class="finding-num">10</span>Angka totalResti diketahui salah<span class="status-pill open">TERBUKA</span></h4>
+      <p>Menjumlah 13 counter risiko (pasien multi-faktor dihitung ganda) — padahal seharusnya jumlah pasien berisiko tinggi. Masuk ke layar statistik dan PDF. Cek juga 'mati' dihitung sebagai para.</p>
+      <div class="refs"><code>lib/data/models/statistic_model.dart:197-214</code><code>lib/common/utility/pdf_helper.dart:205</code></div>
+    </article>
+
+    <article class="finding sedang">
+      <h4><span class="finding-num">12</span>Kamera KTP rapuh<span class="status-pill open">TERBUKA</span></h4>
+      <p>firstWhere tanpa orElse → crash di perangkat tanpa kamera belakang; setState setelah await tanpa mounted check → spinner abadi saat izin ditolak.</p>
+      <div class="refs"><code>lib/presentation/widgets/ktp_camera.dart:31-48,127-148</code></div>
+    </article>
+
+    <article class="finding sedang">
+      <h4><span class="finding-num">13</span>Cubit global terdaftar dua kali<span class="status-pill open">TERBUKA</span></h4>
+      <p>StatisticCubit &amp; ConnectivityCubit di-provide dua kali — instance pertama orphan dengan listener tetap hidup.</p>
+      <div class="refs"><code>lib/state_management/bloc_providers.dart:50,99-105</code></div>
+    </article>
+
+    <article class="finding sedang">
+      <h4><span class="finding-num">14</span>Side effect Firestore di dalam build()<span class="status-pill open">TERBUKA</span></h4>
+      <p>Enam fetch/clear cubit di build() home → baca Firestore berulang tiap rebuild. Pindah ke initState/listener.</p>
+      <div class="refs"><code>lib/presentation/screens/home.dart:108-119</code></div>
+    </article>
+
+    <article class="finding sedang">
+      <h4><span class="finding-num">15</span>Tanpa test, layar duplikat, l10n mati<span class="status-pill partial">SEBAGIAN</span></h4>
+      <p>Folder test/ sudah dimulai (5 test serializer). Masih terbuka: pasangan layar add/edit hampir identik (>400 baris per pasang, sudah drift), l10n dideklarasikan tapi tanpa .arb, analysis_options masih 1 baris (tambahkan avoid_print, use_build_context_synchronously), blok PDF duplikat ~45 baris di pdf_helper.</p>
+      <div class="refs"><code>test/models/model_serialization_test.dart</code><code>analysis_options.yaml</code></div>
+    </article>
+  </section>
 </section>
 
-<!-- ============ SEDANG ============ -->
-<section class="sev-section" data-sev="sedang">
-  <div class="sev-head">
-    <span class="sev-dot" style="background:var(--med)"></span>
-    <h3>Sedang — privasi &amp; kualitas</h3>
-    <span class="sev-note">3 dari 8 selesai</span>
-  </div>
+<!-- ================= TAB: SUDAH DIPERBAIKI ================= -->
+<section class="tab-panel" id="panel-selesai" role="tabpanel" aria-labelledby="tab-selesai" data-panel="selesai" hidden>
 
-  <article class="finding sedang">
-    <h4><span class="finding-num">9</span>Foto hasil scan KTP tidak pernah dihapus<span class="status-pill open">TERBUKA</span></h4>
-    <p>Saat deteksi kartu gagal, frame kamera berisi seluruh KTP tertinggal di cache tanpa batas waktu. Hapus kedua file di blok finally setelah ekstraksi; clamp crop bounds; bungkus log PII dengan kDebugMode (108 print() di lib/).</p>
-    <div class="refs"><code>lib/presentation/widgets/ktp_camera.dart:124-150</code><code>lib/common/utility/ktp_extractor.dart:356-377</code></div>
-  </article>
+  <h2>Yang sudah dikerjakan</h2>
+  <ul class="done-list">
+    <li><strong>Keamanan backend:</strong> 4 endpoint recalculate + <span class="commit">migratePremiumUntil</span> terkunci dengan header <code class="inline">x-recalc-key</code> (secret <span class="commit">RECALC_SECRET</span>, timing-safe) — menutup risiko penulisan ulang statistics dan cost amplification. <span class="commit">1a87367</span> <span class="commit">d3fb182</span></li>
+    <li><strong>Kode akses pindah ke server:</strong> callable <span class="commit">redeemAccessCode</span> memvalidasi kedaluwarsa, kuota, dan pemakaian per-user dalam satu transaksi; menulis <span class="commit">premium_until</span> dari auth.uid; mode <span class="commit">validateOnly</span> untuk registrasi. <span class="commit">8a8d07e</span></li>
+    <li><strong>firestore.rules fase 1</strong> masuk repo: access_code ditutup total dari client, koleksi lain meniru perilaku lama dengan TODO fase 2. <span class="commit">8a8d07e</span></li>
+    <li><strong>Subscription:</strong> userId kini dari token auth (bukan body request) — versi lama tetap kompatibel. <span class="commit">241bfdd</span></li>
+    <li><strong>Model null-safe:</strong> crash hydrated state hilang — semua parsing tanggal lewat <span class="commit">Utils.toDateTime</span>, 18 field Bumil diberi fallback, SubscriptionHelper di-null-check + copyWith. <span class="commit">ccaf313</span></li>
+    <li><strong>Test pertama:</strong> 5 test serializer model, semuanya hijau. <span class="commit">2f0d0f4</span></li>
+    <li><strong>Toolchain Android:</strong> Gradle 8.14.3, AGP 8.11.1, Kotlin 2.2.20 — warning Flutter hilang. <span class="commit">f8c457f</span></li>
+    <li><strong>Play Billing 9.1.0</strong> (via in_app_purchase 3.3.2 / android 0.5.5) — memenuhi kebijakan Billing 8+; CI diangkat ke Flutter 3.44.9 agar lockfile dihormati. <span class="commit">b702049</span> <span class="commit">82e8253</span></li>
+    <li><strong>build_release.sh:</strong> kini membawa <span class="commit">--dart-define=APP_ENV=prod</span> — tanpa ini AAB produksi justru terhubung ke project dev. <span class="commit">994789a</span></li>
+    <li><strong>Operasional dev:</strong> RECALC_SECRET di-set, semua functions ter-deploy ke dev, firestore.rules ter-deploy ke dev, lulus uji di HP.</li>
+    <li><strong>CI Play Store hijau:</strong> akar masalah run gagal beruntun: minSdk 21 vs camera_android_camerax (dinaikkan ke 24 sesuai kebijakan Play terbaru), Billing 7.1.1 (CI re-resolve plugin lama — Flutter CI diangkat ke 3.44.9 + pub get --enforce-lockfile), input upload-google-play salah nama. <span class="commit">7305525</span> <span class="commit">7789cda</span> <span class="commit">82e8253</span></li>
+    <li><strong>firestore.rules sinkron + diperketat:</strong> rules console masuk repo (koreksi: paste pertama ternyata rules project dice), lalu pengetatan — bidan: role/active terkunci dari client, create dipaksa role "Bidan"; kunjungan: versi ketat diaktifkan; puskesmas: write ditutup. <span class="commit">68622fa</span> <span class="commit">426c7e4</span></li>
+    <li><strong>Functions + rules prod ter-deploy:</strong> redeemAccessCode, saveSubscription, verifySubscription, recalc + rules baru aktif di ebidan-prod — lebih awal dari rencana adopsi (risiko: lihat catatan status di tab Ringkasan).</li>
+    <li><strong>Obfuscation &amp; simbol rilis:</strong> proguard-rules dirampingkan (keep blanket membuat obfuscation Play cuma 11%), build CI dengan --obfuscate --split-debug-info, mapping.txt + simbol native ter-upload ke Play Console. <span class="commit">1f65534</span> <span class="commit">08435a1</span></li>
+    <li><strong>Rilis:</strong> 0.19.0+29 tayang di production track; 0.20.0+30 (Billing 9, minSdk 24, R8 penuh + simbol native) diuji di internal, lalu tayang di production track 17 Des — bersamaan dengan deploy functions #17 ke prod.</li>
+    <li><strong>Laporan pendukung:</strong> <span class="commit">checklist.html</span> (halaman ini), <span class="commit">branches-ebidan.html</span>, <span class="commit">production-checklist-ebidan.html</span>.</li>
+  </ul>
 
-  <article class="finding sedang">
-    <h4><span class="finding-num">10</span>Angka totalResti diketahui salah<span class="status-pill open">TERBUKA</span></h4>
-    <p>Menjumlah 13 counter risiko (pasien multi-faktor dihitung ganda) — padahal seharusnya jumlah pasien berisiko tinggi. Masuk ke layar statistik dan PDF. Cek juga 'mati' dihitung sebagai para.</p>
-    <div class="refs"><code>lib/data/models/statistic_model.dart:197-214</code><code>lib/common/utility/pdf_helper.dart:205</code></div>
-  </article>
+  <h2>Temuan yang sudah diperbaiki</h2>
+  <p style="font-size:.88rem;color:var(--muted);margin-top:0">Delapan temuan ditutup — sebagian masih menyisakan TODO fase berikutnya yang dicatat di tab Perlu diperbaiki &amp; Rencana.</p>
 
-  <article class="finding sedang">
-    <h4><span class="finding-num">11</span>Data registrasi terkirim kosong<span class="status-pill fixed">DIPERBAIKI</span></h4>
-    <p>Keputusan produk (15 Des): registrasi minimalis. submitForm kini hanya menerima nama/email/role/kategori — parameter mati dan controller tanpa field dihapus. NIP/no HP/desa/praktik/puskesmas diisi pengguna lewat Edit Profil (yang punya pemilih puskesmas). Koreksi: searchPuskesmas ternyata dipakai Edit Profil, bukan dead code — dipertahankan. <span class="commit">02a991f</span></p>
-    <div class="refs"><code>lib/presentation/screens/auth/register.dart</code><code>lib/state_management/auth/cubit/register_cubit.dart</code></div>
-  </article>
+  <!-- ============ KRITIS ============ -->
+  <section class="sev-section" data-sev="kritis">
+    <div class="sev-head">
+      <span class="sev-dot" style="background:var(--crit)"></span>
+      <h3>Kritis — keamanan</h3>
+      <span class="sev-note">3 selesai</span>
+    </div>
 
-  <article class="finding sedang">
-    <h4><span class="finding-num">12</span>Kamera KTP rapuh<span class="status-pill open">TERBUKA</span></h4>
-    <p>firstWhere tanpa orElse → crash di perangkat tanpa kamera belakang; setState setelah await tanpa mounted check → spinner abadi saat izin ditolak.</p>
-    <div class="refs"><code>lib/presentation/widgets/ktp_camera.dart:31-48,127-148</code></div>
-  </article>
+    <article class="finding kritis">
+      <h4><span class="finding-num">1</span>4 endpoint <code class="inline">recalculate</code> tanpa autentikasi<span class="status-pill fixed">DIPERBAIKI</span></h4>
+      <p>Semua endpoint rekalkulasi kini menolak request tanpa header <code class="inline">x-recalc-key</code> yang cocok dengan secret <span class="commit">RECALC_SECRET</span> (timing-safe). <span class="commit">migratePremiumUntil</span> yang punya risiko sama (full-scan + batch write tanpa auth) ikut terkunci. Aktif di dev; prod menyusul lewat deploy functions.</p>
+      <div class="refs"><code>functions/modules/recalc_auth.js</code><code>functions/modules/*/recalculate_*.js</code><code>migrate_premium_until.js</code></div>
+    </article>
 
-  <article class="finding sedang">
-    <h4><span class="finding-num">13</span>Cubit global terdaftar dua kali<span class="status-pill open">TERBUKA</span></h4>
-    <p>StatisticCubit &amp; ConnectivityCubit di-provide dua kali — instance pertama orphan dengan listener tetap hidup.</p>
-    <div class="refs"><code>lib/state_management/bloc_providers.dart:50,99-105</code></div>
-  </article>
+    <article class="finding kritis">
+      <h4><span class="finding-num">3</span>Kode akses client-side dan bisa dilewati<span class="status-pill fixed">DIPERBAIKI</span></h4>
+      <p>Validasi &amp; penebusan kini lewat callable server-side dalam satu transaksi; client tidak lagi membaca koleksi access_code (tertutup di rules fase 1). Sesuai keputusan, tombol "lanjut tanpa kode akses" tetap ada. Sisa TODO: kode masih belum di-hash di Firestore.</p>
+      <div class="refs"><code>functions/modules/access_code/redeem_access_code.js</code><code>lib/state_management/access_code/cubit/*.dart</code><code>firestore.rules</code></div>
+    </article>
 
-  <article class="finding sedang">
-    <h4><span class="finding-num">14</span>Side effect Firestore di dalam build()<span class="status-pill open">TERBUKA</span></h4>
-    <p>Enam fetch/clear cubit di build() home → baca Firestore berulang tiap rebuild. Pindah ke initState/listener.</p>
-    <div class="refs"><code>lib/presentation/screens/home.dart:108-119</code></div>
-  </article>
+    <article class="finding kritis">
+      <h4><span class="finding-num">5</span>Firestore rules tidak ada di repo<span class="status-pill fixed">DIPERBAIKI</span></h4>
+      <p>firestore.rules masuk repo dan jadi source of truth: sinkron rules console (15 Des — koreksi: paste pertama ternyata rules project dice), lalu diperketat (bidan role/active, kunjungan, puskesmas) dan ter-deploy ke prod. Alur kerja: edit di repo → <code class="inline">firebase deploy --only firestore:rules</code>, tidak lagi via console. Fase 2 (premium/trial, statistics per-owner, hash kode akses) jangka menengah. <span class="commit">68622fa</span> <span class="commit">426c7e4</span></p>
+      <div class="refs"><code>firestore.rules</code><code>firebase.json</code></div>
+    </article>
+  </section>
 
-  <article class="finding sedang">
-    <h4><span class="finding-num">15</span>Tanpa test, layar duplikat, l10n mati<span class="status-pill partial">SEBAGIAN</span></h4>
-    <p>Folder test/ sudah dimulai (5 test serializer). Masih terbuka: pasangan layar add/edit hampir identik (>400 baris per pasang, sudah drift), l10n dideklarasikan tapi tanpa .arb, analysis_options masih 1 baris (tambahkan avoid_print, use_build_context_synchronously), blok PDF duplikat ~45 baris di pdf_helper.</p>
-    <div class="refs"><code>test/models/model_serialization_test.dart</code><code>analysis_options.yaml</code></div>
-  </article>
+  <!-- ============ TINGGI ============ -->
+  <section class="sev-section" data-sev="tinggi">
+    <div class="sev-head">
+      <span class="sev-dot" style="background:var(--high)"></span>
+      <h3>Tinggi — stabilitas</h3>
+      <span class="sev-note">3 selesai</span>
+    </div>
 
-  <article class="finding sedang">
-    <h4><span class="finding-num">17</span>Trigger statistik boros biaya + counter SF menggembung<span class="status-pill fixed">DIPERBAIKI</span></h4>
-    <p><code class="inline">updateKehamilanStats</code> terpicu pada <em>setiap</em> update dokumen bumil (termasuk edit nama) — selalu transaction read+write di statistics. Lebih parah: blok SF menambah +1 ke semua ambang ≤ sf_count pada setiap update, sehingga counter SF menggembung seiring frekuensi edit. Perbaikan: early-exit untuk update yang tidak relevan, SF hanya +1 saat ambang <em>diseberangi</em> (nilai lama &lt; t ≤ nilai baru), baseline 0 untuk kehamilan baru, dan <code class="inline">.limit(51)</code> di housekeeping log save_subscription. Logika pure diekstrak ke helpers.js dan dikunci 20 unit test. Teruji end-to-end 17 Des (unit test, emulator, project dev — semua lolos); commit <span class="commit">b7af86e</span>, deploy dev selesai. Ditemukan lanjutan saat uji: mengedit kunjungan menghitung pemberian SF yang sama dua kali (sf_count aditif tanpa koreksi nilai lama) — ikut diperbaiki: sf_count kini korektif (kurangi next_sf lama + tambah yang baru) dan field Pemberian SF di layar edit ter-prefill. <span class="commit">ecf33da</span> Catatan: nilai SF historis yang sudah menggembung tidak dikoreksi otomatis — recalculate tidak menghitung sf; perlu reset manual bila diinginkan.</p>
-    <div class="refs"><code>functions/modules/helpers.js</code><code>functions/modules/kehamilan/update_kehamilan.js</code><code>functions/modules/subscription/save_subscription.js</code><code>submit_kunjungan_cubit.dart</code><code>edit_kunjungan.dart</code></div>
-  </article>
+    <article class="finding tinggi">
+      <h4><span class="finding-num">6</span>Crash saat restore hydrated state<span class="status-pill fixed">DIPERBAIKI</span></h4>
+      <p>Riwayat, Bumil, Persalinan, Bidan, AccessCode, Kehamilan, Kunjungan kini parse tanggal via <code class="inline">Utils.toDateTime</code> dengan fallback; field wajib diberi default. Dikunci 5 test. Cache lama yang "beracun" otomatis bisa di-restore tanpa clear storage.</p>
+      <div class="refs"><code>lib/data/models/*.dart</code><code>lib/common/Utils.dart</code><code>test/models/model_serialization_test.dart</code></div>
+    </article>
+
+    <article class="finding tinggi">
+      <h4><span class="finding-num">7</span>Parse respons subscription tanpa null-check<span class="status-pill fixed">DIPERBAIKI</span></h4>
+      <p>SubscriptionHelper null-check bertahap + copyWith. packageName kini dinamis dari package_info_plus — iOS tidak lagi mengirim nama paket Android; URL toko update (auth_gate + snackbar) digabung di helper <code class="inline">store_links.dart</code>. <span class="commit">a21f80a</span> Sisa (jangka menengah): verifySubscription di functions masih Android-only — verifikasi pembelian iOS butuh App Store Server API.</p>
+      <div class="refs"><code>lib/common/utility/subscription_helper.dart</code><code>lib/common/utility/store_links.dart</code></div>
+    </article>
+
+    <article class="finding tinggi">
+      <h4><span class="finding-num">16</span>Pembayaran subscription sukses tapi app stuck loading<span class="status-pill fixed">DIPERBAIKI</span></h4>
+      <p>Ditemukan saat uji pembelian nyata di Play (15 Des): pembayaran berhasil, app diam di <code class="inline">SubscriptionPurchasePending</code> — event purchased tidak pernah sampai ke callable. Fix: listener purchase stream dibatalkan sebelum re-register (sebelumnya bisa terdaftar ganda), timeout 30 detik di callable saveSubscription, guard purchaseToken, log per langkah. Teruji end-to-end dengan pembelian nyata. <span class="commit">88eade0</span> Dampak: build lama 0.19.0+29 masih membawa bug ini — fix sudah tayang lewat 0.20.0+30 (production, 17 Des); pengguna versi lama perlu update.</p>
+      <div class="refs"><code>lib/state_management/mode_bidan/subscription/cubit/subscription_cubit.dart</code><code>lib/common/utility/subscription_helper.dart</code></div>
+    </article>
+  </section>
+
+  <!-- ============ SEDANG ============ -->
+  <section class="sev-section" data-sev="sedang">
+    <div class="sev-head">
+      <span class="sev-dot" style="background:var(--med)"></span>
+      <h3>Sedang — privasi &amp; kualitas</h3>
+      <span class="sev-note">2 selesai</span>
+    </div>
+
+    <article class="finding sedang">
+      <h4><span class="finding-num">11</span>Data registrasi terkirim kosong<span class="status-pill fixed">DIPERBAIKI</span></h4>
+      <p>Keputusan produk (15 Des): registrasi minimalis. submitForm kini hanya menerima nama/email/role/kategori — parameter mati dan controller tanpa field dihapus. NIP/no HP/desa/praktik/puskesmas diisi pengguna lewat Edit Profil (yang punya pemilih puskesmas). Koreksi: searchPuskesmas ternyata dipakai Edit Profil, bukan dead code — dipertahankan. <span class="commit">02a991f</span></p>
+      <div class="refs"><code>lib/presentation/screens/auth/register.dart</code><code>lib/state_management/auth/cubit/register_cubit.dart</code></div>
+    </article>
+
+    <article class="finding sedang">
+      <h4><span class="finding-num">17</span>Trigger statistik boros biaya + counter SF menggembung<span class="status-pill fixed">DIPERBAIKI</span></h4>
+      <p><code class="inline">updateKehamilanStats</code> terpicu pada <em>setiap</em> update dokumen bumil (termasuk edit nama) — selalu transaction read+write di statistics. Lebih parah: blok SF menambah +1 ke semua ambang ≤ sf_count pada setiap update, sehingga counter SF menggembung seiring frekuensi edit. Perbaikan: early-exit untuk update yang tidak relevan, SF hanya +1 saat ambang <em>diseberangi</em> (nilai lama &lt; t ≤ nilai baru), baseline 0 untuk kehamilan baru, dan <code class="inline">.limit(51)</code> di housekeeping log save_subscription. Logika pure diekstrak ke helpers.js dan dikunci 20 unit test. Teruji end-to-end 17 Des (unit test, emulator, project dev — semua lolos); commit <span class="commit">b7af86e</span>, deploy dev selesai. Ditemukan lanjutan saat uji: mengedit kunjungan menghitung pemberian SF yang sama dua kali (sf_count aditif tanpa koreksi nilai lama) — ikut diperbaiki: sf_count kini korektif (kurangi next_sf lama + tambah yang baru) dan field Pemberian SF di layar edit ter-prefill. <span class="commit">ecf33da</span> Catatan: nilai SF historis yang sudah menggembung tidak dikoreksi otomatis — recalculate tidak menghitung sf; perlu reset manual bila diinginkan.</p>
+      <div class="refs"><code>functions/modules/helpers.js</code><code>functions/modules/kehamilan/update_kehamilan.js</code><code>functions/modules/subscription/save_subscription.js</code><code>submit_kunjungan_cubit.dart</code><code>edit_kunjungan.dart</code></div>
+    </article>
+  </section>
 </section>
 
-<!-- ================= URUTAN PERBAIKAN ================= -->
-<h2>Urutan perbaikan &amp; improvement yang disarankan</h2>
-<p style="font-size:.88rem;color:var(--muted);margin-top:0">Diurutkan menurut risiko dan dampak: yang menyentuh uang &amp; data pengguna dulu, kerapian belakangan.</p>
-<ol class="order-list" style="counter-reset:ord">
-  <li>
-    <span class="when">Segera</span>
-    <strong>Rilis update 0.20.0 ke Play Store</strong>
-    <p>Fix stuck pembelian + packageName dinamis + minSdk. Bug pembayaran ada di build yang tayang sekarang — jangan menumpuk perbaikan lain dulu.</p>
-  </li>
-  <li>
-    <span class="when">Sprint berikutnya</span>
-    <strong>Perbaiki totalResti</strong> <span style="font-size:.78rem;color:var(--muted)">(#10)</span>
-    <p>Angka laporan klinis yang salah — definisikan dulu aturannya (pasien punya ≥ 1 faktor risiko = hitung 1), lalu perbaiki di statistic_model dan PDF.</p>
-  </li>
-  <li>
-    <span class="when">Sprint berikutnya</span>
-    <strong>Hapus foto KTP setelah scan</strong> <span style="font-size:.78rem;color:var(--muted)">(#9)</span>
-    <p>Privasi data kependudukan. Murah dikerjakan (blok finally + clamp bounds), dampak kepercayaan pengguna besar.</p>
-  </li>
-  <li>
-    <span class="when">Kemudian</span>
-    <strong>APP_ENV gagal-cepat + kamera rapuh + cubit ganda + side effect build()</strong>
-    <p>Sisa #8, #12, #13, #14 — perbaikan kecil (masing-masing di bawah 1 jam) yang mencegah crash dan pemborosan kuota Firestore.</p>
-  </li>
-  <li>
-    <span class="when">Jangka menengah</span>
-    <strong>Verifikasi subscription iOS</strong> <span style="font-size:.78rem;color:var(--muted)">(sisa #7)</span>
-    <p>verifySubscription masih Android-only (androidpublisher). Pembelian iOS butuh App Store Server API di functions — path terpisah per platform. Client sudah mengirim packageName benar.</p>
-  </li>
-  <li>
-    <span class="when">Jangka menengah</span>
-    <strong>Rules fase 2 + hash kode akses</strong>
-    <p>Kunci premium/trial dari client, statistics per-owner; simpan kode akses hashed. Butuh inventarisasi akses Firestore di semua cubit + claim role.</p>
-  </li>
-  <li>
-    <span class="when">Jangka menengah</span>
-    <strong>Rapikan arsitektur</strong>
-    <p>Dedup layar add/edit (biaya maintainability terbesar), perluas test ke extractFromOcr &amp; rules emulator, aktifkan lints ketat (avoid_print, use_build_context_synchronously), bersihkan l10n mati &amp; print di release.</p>
-  </li>
-</ol>
+<!-- ================= TAB: KEPUTUSAN ================= -->
+<section class="tab-panel" id="panel-keputusan" role="tabpanel" aria-labelledby="tab-keputusan" data-panel="keputusan" hidden>
+  <p style="font-size:.88rem;color:var(--muted);margin-top:0">Temuan yang ditutup dengan keputusan (bukan perbaikan kode), plus keputusan produk yang tercatat selama review.</p>
+
+  <section class="sev-section">
+    <div class="sev-head">
+      <span class="sev-dot" style="background:var(--crit)"></span>
+      <h3>Keputusan temuan</h3>
+      <span class="sev-note">1 temuan: risiko diterima</span>
+    </div>
+
+    <article class="finding kritis">
+      <h4><span class="finding-num">2</span>Kredensial reviewer di Remote Config<span class="status-pill decided">DIPERTAHANKAN</span></h4>
+      <p>Keputusan 14 Des: kredensial dipertahankan karena memang khusus akun Play Store reviewer. Risiko diterima — pastikan akun reviewer hanya punya akses minimal. Sisa TODO kecil: bungkus <code class="inline">signInForReviewer</code> dengan try/catch agar password salah tidak melempar exception tak tertangani.</p>
+      <div class="refs"><code>lib/common/utility/remote_config_helper.dart:40-41</code><code>lib/state_management/auth/cubit/login_cubit.dart:91-95</code></div>
+    </article>
+  </section>
+
+  <section class="sev-section">
+    <div class="sev-head">
+      <span class="sev-dot" style="background:var(--accent)"></span>
+      <h3>Keputusan produk yang dicatat</h3>
+    </div>
+    <ul class="done-list">
+      <li><strong>Kredensial reviewer</strong> — dipertahankan, khusus akun Play Store reviewer; risiko diterima dengan syarat akun reviewer berakses minimal.</li>
+      <li><strong>Kode akses tetap opsional</strong> — tombol "lanjut tanpa kode akses" dipertahankan; bypass tidak ditutup.</li>
+      <li><strong>Trial 30 hari tetap ditulis client</strong> — pembatasan penuh menunggu rules fase 2.</li>
+      <li><strong>SF historis yang menggembung</strong> — tidak dikoreksi otomatis; reset manual bila diinginkan (recalculate tidak menghitung sf).</li>
+    </ul>
+  </section>
+</section>
+
+<!-- ================= TAB: RENCANA ================= -->
+<section class="tab-panel" id="panel-rencana" role="tabpanel" aria-labelledby="tab-rencana" data-panel="rencana" hidden>
+  <h2>Urutan perbaikan &amp; improvement yang disarankan</h2>
+  <p style="font-size:.88rem;color:var(--muted);margin-top:0">Diurutkan menurut risiko dan dampak: yang menyentuh uang &amp; data pengguna dulu, kerapian belakangan.</p>
+  <ol class="order-list" style="counter-reset:ord">
+    <li>
+      <span class="when">Segera</span>
+      <strong>Verifikasi end-to-end prod &amp; pantau adopsi</strong>
+      <p>0.20.0+30 sudah tayang — uji sekali lagi dari build production track (registrasi, kode akses, pembelian, restore), lalu pantau log functions dan keluhan versi lama selama adopsi berjalan.</p>
+    </li>
+    <li>
+      <span class="when">Sprint berikutnya</span>
+      <strong>Perbaiki totalResti</strong> <span style="font-size:.78rem;color:var(--muted)">(#10)</span>
+      <p>Angka laporan klinis yang salah — definisikan dulu aturannya (pasien punya ≥ 1 faktor risiko = hitung 1), lalu perbaiki di statistic_model dan PDF.</p>
+    </li>
+    <li>
+      <span class="when">Sprint berikutnya</span>
+      <strong>Hapus foto KTP setelah scan</strong> <span style="font-size:.78rem;color:var(--muted)">(#9)</span>
+      <p>Privasi data kependudukan. Murah dikerjakan (blok finally + clamp bounds), dampak kepercayaan pengguna besar.</p>
+    </li>
+    <li>
+      <span class="when">Kemudian</span>
+      <strong>APP_ENV gagal-cepat + kamera rapuh + cubit ganda + side effect build()</strong>
+      <p>Sisa #8, #12, #13, #14 — perbaikan kecil (masing-masing di bawah 1 jam) yang mencegah crash dan pemborosan kuota Firestore.</p>
+    </li>
+    <li>
+      <span class="when">Jangka menengah</span>
+      <strong>Verifikasi subscription iOS</strong> <span style="font-size:.78rem;color:var(--muted)">(sisa #7)</span>
+      <p>verifySubscription masih Android-only (androidpublisher). Pembelian iOS butuh App Store Server API di functions — path terpisah per platform. Client sudah mengirim packageName benar.</p>
+    </li>
+    <li>
+      <span class="when">Jangka menengah</span>
+      <strong>Rules fase 2 + hash kode akses</strong>
+      <p>Kunci premium/trial dari client, statistics per-owner; simpan kode akses hashed. Butuh inventarisasi akses Firestore di semua cubit + claim role.</p>
+    </li>
+    <li>
+      <span class="when">Jangka menengah</span>
+      <strong>Rapikan arsitektur</strong>
+      <p>Dedup layar add/edit (biaya maintainability terbesar), perluas test ke extractFromOcr &amp; rules emulator, aktifkan lints ketat (avoid_print, use_build_context_synchronously), bersihkan l10n mati &amp; print di release.</p>
+    </li>
+  </ol>
+</section>
 
 <footer>
-  Review awal oleh Claude · 14 Desember 2026 · diperbarui 15 Desember 2026 setelah fix #11 (registrasi minimalis) · branch <span style="font-family:'JetBrains Mono',monospace">develop</span> @ <span style="font-family:'JetBrains Mono',monospace">02a991f</span> · halaman pasangan: production-checklist-ebidan.html &amp; branches-ebidan.html
+  Review awal oleh Claude · 14 Desember 2026 · diperbarui 17 Desember 2026 (tampilan tab, status rilis 0.20.0+30) · branch <span style="font-family:'JetBrains Mono',monospace">develop</span> @ <span style="font-family:'JetBrains Mono',monospace">08435a1</span> · halaman pasangan: production-checklist-ebidan.html &amp; branches-ebidan.html
 </footer>
 
 </div>
 
 <script>
 (function () {
-  var buttons = document.querySelectorAll(".filter-btn");
-  var sections = document.querySelectorAll(".sev-section");
-  buttons.forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      var f = btn.dataset.filter;
-      buttons.forEach(function (b) {
-        b.setAttribute("aria-pressed", b === btn ? "true" : "false");
-      });
-      sections.forEach(function (s) {
-        s.hidden = f !== "all" && s.dataset.sev !== f;
-      });
+  var tabs = document.querySelectorAll(".tab-btn");
+  var panels = document.querySelectorAll(".tab-panel");
+
+  function activate(name, remember) {
+    tabs.forEach(function (t) {
+      t.setAttribute("aria-selected", t.dataset.tab === name ? "true" : "false");
+    });
+    panels.forEach(function (p) {
+      p.hidden = p.dataset.panel !== name;
+    });
+    if (remember) {
+      try { localStorage.setItem("ebidan-checklist-tab", name); } catch (e) { /* abaikan */ }
+    }
+  }
+
+  tabs.forEach(function (t) {
+    t.addEventListener("click", function () {
+      activate(t.dataset.tab, true);
     });
   });
+
+  // Navigasi keyboard panah kiri/kanan di dalam tablist
+  var order = Array.prototype.map.call(tabs, function (t) { return t.dataset.tab; });
+  document.querySelector(".tab-bar").addEventListener("keydown", function (e) {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    var current = order.indexOf(document.activeElement.dataset.tab);
+    if (current === -1) return;
+    var next = (current + (e.key === "ArrowRight" ? 1 : -1) + order.length) % order.length;
+    tabs[next].focus();
+    activate(order[next], true);
+    e.preventDefault();
+  });
+
+  // Kembalikan tab terakhir yang dibuka (per browser; kalau gagal, default tab pertama)
+  var saved = null;
+  try { saved = localStorage.getItem("ebidan-checklist-tab"); } catch (e) { /* abaikan */ }
+  if (saved && order.indexOf(saved) !== -1) {
+    activate(saved, false);
+  }
 })();
 </script>
