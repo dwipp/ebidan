@@ -394,12 +394,12 @@ footer {
   <li>
     <span class="when">SEGERA</span>
     <strong>Rilis update ke Play Store</strong>
-    <p>Build tayang 0.19.0+29 membawa bug stuck pembelian — pengguna yang subscribe versi itu dibayar tapi app menggantung, dan pembelian tanpa acknowledge di-refund Google otomatis ±3 hari. Update juga membawa #7 (packageName) dan berhenti membiarkan versi lama gagal validasi kode akses. Jalur: merge develop → master, bump version, CI deploy otomatis.</p>
+    <p>Build tayang 0.19.0+29 membawa bug stuck pembelian — pengguna yang subscribe versi itu dibayar tapi app menggantung, dan pembelian tanpa acknowledge di-refund Google otomatis ±3 hari. Update juga membawa #7 (packageName), perbaikan double-count SF saat edit kunjungan, dan berhenti membiarkan versi lama gagal validasi kode akses. Jalur: merge develop → master, bump version, CI deploy otomatis.</p>
   </li>
   <li>
-    <span class="when">BESOK</span>
+    <span class="when">SELESAI 17 DES</span>
     <strong>Uji &amp; commit perbaikan functions (#17), lalu deploy dev</strong>
-    <p>Kode sudah ditulis, belum di-commit — jalankan dulu skenario uji di bagian "Cara uji coba" di bawah. Setelah uji lolos: commit → deploy ke dev → pantau log → deploy prod bersama siklus rilis berikutnya.</p>
+    <p>Uji Level 1–3 (unit test, emulator, project dev) lolos semua pada 17 Des. Functions ter-deploy ke dev; commit <span class="commit">b7af86e</span> + <span class="commit">ecf33da</span>. Sisa: deploy functions ke prod bersama siklus rilis berikutnya.</p>
   </li>
   <li>
     <span class="when">SETELAH RILIS</span>
@@ -428,36 +428,19 @@ footer {
   </li>
 </ol>
 
-<!-- ================= CARA UJI COBA ================= -->
-<h2>Cara uji coba: perbaikan efisiensi &amp; akurasi SF (#17)</h2>
-<p style="font-size:.88rem;color:var(--muted);margin-top:0">Panduan mandiri — kerjakan berurutan. Level 1 mengunci logika, Level 2 membuktikan perilaku tanpa menyentuh data asli, Level 3 memverifikasi di project dev. Total ± 20 menit.</p>
-<ol class="order-list" style="counter-reset:ord">
-  <li>
-    <span class="when">LEVEL 1</span>
-    <strong>Unit test logika (± 30 detik)</strong>
-    <p>Jalankan <code class="inline">node /tmp/ebidan-fn-test/sf_test.mjs</code>. Harapan: <code class="inline">20 tests passed</code>. Kalau file /tmp sudah terhapus, minta Claude buat ulang — atau anggap lulus karena sudah pernah hijau (15 Des).</p>
-  </li>
-  <li>
-    <span class="when">LEVEL 2</span>
-    <strong>Emulator lokal (± 10 menit, data asli aman)</strong>
-    <p>Jalankan <code class="inline">firebase emulators:start --only functions,firestore</code> dari root repo, lalu buka <code class="inline">http://localhost:4000</code> → tab Firestore. Skenario urut:</p>
-    <p>① Buat dokumen <code class="inline">bumil/test1</code> isi <code class="inline">{ "id_bidan": "bidan-uji", "is_hamil": false }</code>.<br>
-    ② Update jadi <code class="inline">is_hamil: true</code> + <code class="inline">latest_kehamilan: { "sf_count": 45, "created_at": &lt;hari ini&gt; }</code> → cek <code class="inline">statistics/bidan-uji</code>: harus muncul <code class="inline">by_month/&lt;bulan&gt;/sf: { "30": 1 }</code> — <strong>hanya ambang 30</strong>. (Kode lama akan mengisi 30–270 semua dengan 1 — jika itu terlihat, berarti masih pakai kode lama.)<br>
-    ③ Edit field lain (misal tambah <code class="inline">nama</code>) → tab Logs emulator: tidak boleh ada proses transaction; statistics tidak berubah.<br>
-    ④ Ubah <code class="inline">sf_count</code> 45 → 61 → <code class="inline">sf["60"]</code> muncul bernilai 1; <code class="inline">sf["30"]</code> tetap 1.<br>
-    ⑤ Edit nama lagi → tidak ada perubahan.<br>
-    ⑥ Set <code class="inline">is_hamil: false</code> → <code class="inline">kehamilan.all_bumil_count</code> turun ke 0.</p>
-  </li>
-  <li>
-    <span class="when">LEVEL 3</span>
-    <strong>Project dev (± 10 menit, setelah commit)</strong>
-    <p>① <code class="inline">firebase use ebidan-dev &amp;&amp; firebase deploy --only functions</code>.<br>
-    ② Dari app flavor dev di HP: edit nama pasien 2–3 kali → <code class="inline">firebase functions:log --project ebidan-dev --only updatekehamilanstats</code> harus <strong>diam</strong> (inilah penghematannya).<br>
-    ③ Update pemeriksaan pasien hamil sehingga sf_count naik melewati ambang (misal 28 → 32) → log harus muncul: <code class="inline">SF ambang 30 hari terlampaui (sf_count 28 -&gt; 32)</code>.<br>
-    ④ Cek dokumen <code class="inline">statistics/&lt;uid-bidan&gt;</code> di console dev: SF hanya +1 di ambang yang bersangkutan.</p>
-  </li>
-</ol>
-<p style="font-size:.84rem;color:var(--muted)">Jika semua lolos → commit (minta konfirmasi Claude dulu sesuai kesepakatan), deploy dev, pantau beberapa hari, lalu ikut deploy prod. Nilai SF historis yang sudah menggembung tidak dikoreksi otomatis — putuskan terpisah apakah perlu reset manual.</p>
+<!-- ================= SIAP RILIS ================= -->
+<h2>Siap rilis ke Play Store</h2>
+<p style="font-size:.88rem;color:var(--muted);margin-top:0">Semua perubahan berikut sudah teruji dan ter-commit di develop — berangkat bersama update berikutnya (merge develop → master, bump version, CI deploy otomatis; functions ikut deploy prod).</p>
+<ul class="done-list">
+  <li><strong>Fix stuck pembelian (#16)</strong> — listener purchase tidak lagi terdaftar ganda, timeout 30 detik di saveSubscription, guard purchaseToken. Teruji end-to-end dengan pembelian nyata di Play. <span class="commit">88eade0</span></li>
+  <li><strong>packageName dinamis (#7)</strong> — via package_info_plus; iOS tidak lagi mengirim nama paket Android. <span class="commit">a21f80a</span></li>
+  <li><strong>Registrasi minimalis (#11)</strong> — signup hanya nama/email/role/kategori; data lengkap via Edit Profil. <span class="commit">02a991f</span></li>
+  <li><strong>Crash restore hydrated state (#6)</strong> — parse tanggal dengan fallback di 7 model; dikunci 5 test serializer.</li>
+  <li><strong>Trigger statistik &amp; akurasi SF (#17)</strong> — early-exit update tidak relevan, SF +1 hanya saat ambang diseberangi. Teruji unit test, emulator, dan project dev (17 Des). <span class="commit">b7af86e</span></li>
+  <li><strong>Fix double-count SF saat edit kunjungan</strong> — sf_count korektif (kurangi next_sf lama + tambah yang baru), field Pemberian SF ter-prefill di layar edit. <span class="commit">ecf33da</span></li>
+  <li><strong>Keamanan functions &amp; rules</strong> — 4 endpoint recalculate + migratePremiumUntil terkunci header secret; redeem kode akses server-side callable; role/active terkunci rules; firestore.rules jadi source of truth di repo.</li>
+</ul>
+<p style="font-size:.84rem;color:var(--muted)">Urutan aman: app baru dan functions baru berangkat bersama di rilis yang sama — trigger statistik baru menghitung ambang dari sf_count, jadi jangan deploy functions prod lebih dulu selagi client lama masih menulis sf_count secara aditif. Nilai SF historis yang sudah menggembung tidak dikoreksi otomatis — reset manual bila diinginkan (keputusan terpisah).</p>
 
 <!-- ================= TEMUAN ================= -->
 <h2>Daftar temuan review</h2>
@@ -545,7 +528,7 @@ footer {
   <div class="sev-head">
     <span class="sev-dot" style="background:var(--med)"></span>
     <h3>Sedang — privasi &amp; kualitas</h3>
-    <span class="sev-note">2 dari 8 selesai</span>
+    <span class="sev-note">3 dari 8 selesai</span>
   </div>
 
   <article class="finding sedang">
@@ -591,9 +574,9 @@ footer {
   </article>
 
   <article class="finding sedang">
-    <h4><span class="finding-num">17</span>Trigger statistik boros biaya + counter SF menggembung<span class="status-pill testing">MENUNGGU UJI</span></h4>
-    <p><code class="inline">updateKehamilanStats</code> terpicu pada <em>setiap</em> update dokumen bumil (termasuk edit nama) — selalu transaction read+write di statistics. Lebih parah: blok SF menambah +1 ke semua ambang ≤ sf_count pada setiap update, sehingga counter SF menggembung seiring frekuensi edit. Perbaikan (15 Des, <strong>belum di-commit — menunggu review &amp; uji</strong>): early-exit untuk update yang tidak relevan, SF hanya +1 saat ambang <em>diseberangi</em> (nilai lama &lt; t ≤ nilai baru), baseline 0 untuk kehamilan baru, dan <code class="inline">.limit(51)</code> di housekeeping log save_subscription. Logika pure diekstrak ke helpers.js dan dikunci 20 unit test (semua hijau). Catatan: nilai SF historis yang sudah menggembung tidak dikoreksi otomatis — recalculate tidak menghitung sf; perlu reset manual bila diinginkan.</p>
-    <div class="refs"><code>functions/modules/helpers.js</code><code>functions/modules/kehamilan/update_kehamilan.js</code><code>functions/modules/subscription/save_subscription.js</code><code>node /tmp/ebidan-fn-test/sf_test.mjs</code></div>
+    <h4><span class="finding-num">17</span>Trigger statistik boros biaya + counter SF menggembung<span class="status-pill fixed">DIPERBAIKI</span></h4>
+    <p><code class="inline">updateKehamilanStats</code> terpicu pada <em>setiap</em> update dokumen bumil (termasuk edit nama) — selalu transaction read+write di statistics. Lebih parah: blok SF menambah +1 ke semua ambang ≤ sf_count pada setiap update, sehingga counter SF menggembung seiring frekuensi edit. Perbaikan: early-exit untuk update yang tidak relevan, SF hanya +1 saat ambang <em>diseberangi</em> (nilai lama &lt; t ≤ nilai baru), baseline 0 untuk kehamilan baru, dan <code class="inline">.limit(51)</code> di housekeeping log save_subscription. Logika pure diekstrak ke helpers.js dan dikunci 20 unit test. Teruji end-to-end 17 Des (unit test, emulator, project dev — semua lolos); commit <span class="commit">b7af86e</span>, deploy dev selesai. Ditemukan lanjutan saat uji: mengedit kunjungan menghitung pemberian SF yang sama dua kali (sf_count aditif tanpa koreksi nilai lama) — ikut diperbaiki: sf_count kini korektif (kurangi next_sf lama + tambah yang baru) dan field Pemberian SF di layar edit ter-prefill. <span class="commit">ecf33da</span> Catatan: nilai SF historis yang sudah menggembung tidak dikoreksi otomatis — recalculate tidak menghitung sf; perlu reset manual bila diinginkan.</p>
+    <div class="refs"><code>functions/modules/helpers.js</code><code>functions/modules/kehamilan/update_kehamilan.js</code><code>functions/modules/subscription/save_subscription.js</code><code>submit_kunjungan_cubit.dart</code><code>edit_kunjungan.dart</code></div>
   </article>
 </section>
 
