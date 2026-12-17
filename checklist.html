@@ -389,7 +389,7 @@ footer {
     <div class="status-tile t-done">
       <div class="status-label">Play Store</div>
       <div class="status-value">0.20.0+30 tayang production</div>
-      <p>Teruji di internal testing, lalu di-promote ke production track (17 Des) bersama deploy functions prod.</p>
+      <p>Teruji di internal testing, lalu di-promote ke production track (17 Des) bersama deploy functions prod. Target API 36 — memenuhi kebijakan target Android 16.</p>
     </div>
     <div class="status-tile t-wait">
       <div class="status-label">Adopsi update</div>
@@ -554,7 +554,7 @@ footer {
     <li><strong>firestore.rules sinkron + diperketat:</strong> rules console masuk repo (koreksi: paste pertama ternyata rules project dice), lalu pengetatan — bidan: role/active terkunci dari client, create dipaksa role "Bidan"; kunjungan: versi ketat diaktifkan; puskesmas: write ditutup. <span class="commit">68622fa</span> <span class="commit">426c7e4</span></li>
     <li><strong>Functions + rules prod ter-deploy:</strong> redeemAccessCode, saveSubscription, verifySubscription, recalc + rules baru aktif di ebidan-prod — lebih awal dari rencana adopsi (risiko: lihat catatan status di tab Ringkasan).</li>
     <li><strong>Obfuscation &amp; simbol rilis:</strong> proguard-rules dirampingkan (keep blanket membuat obfuscation Play cuma 11%), build CI dengan --obfuscate --split-debug-info, mapping.txt + simbol native ter-upload ke Play Console. <span class="commit">1f65534</span> <span class="commit">08435a1</span></li>
-    <li><strong>Rilis:</strong> 0.19.0+29 tayang di production track; 0.20.0+30 (Billing 9, minSdk 24, R8 penuh + simbol native) diuji di internal, lalu tayang di production track 17 Des — bersamaan dengan deploy functions #17 ke prod.</li>
+    <li><strong>Rilis:</strong> 0.19.0+29 tayang di production track; 0.20.0+30 (Billing 9, minSdk 24, target API 36, R8 penuh + simbol native) diuji di internal, lalu tayang di production track 17 Des — bersamaan dengan deploy functions #17 ke prod. Target API 36 juga menutup kebijakan Play "App must target Android 16" yang tadinya menggantung di AAB lama (API 35).</li>
     <li><strong>Laporan pendukung:</strong> <span class="commit">checklist.html</span> (halaman ini), <span class="commit">branches-ebidan.html</span>, <span class="commit">production-checklist-ebidan.html</span>.</li>
   </ul>
 
