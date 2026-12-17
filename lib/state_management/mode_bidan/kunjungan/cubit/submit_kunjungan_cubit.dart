@@ -116,8 +116,23 @@ class SubmitKunjunganCubit extends Cubit<SubmitKunjunganState> {
       batch.set(docRefKunjungan, kunjungan, SetOptions(merge: true));
 
       // 5. Update Dokumen Kehamilan
+      // sf_count korektif (fix 17 Des 2026): kontribusi next_sf LAMA dari
+      // kunjungan yang diedit dikurangkan dulu, baru next_sf baru ditambahkan.
+      // Tanpa ini, mengedit kunjungan menambahkan pemberian SF yang sama dua
+      // kali. Untuk kunjungan baru (firstTime / id kosong) lama = 0, jadi
+      // rumus yang sama tetap berlaku.
+      final selectedKunjunganLama = selectedKunjunganCubit.state;
+      final oldNextSf =
+          (!firstTime &&
+              data.id.isNotEmpty &&
+              selectedKunjunganLama?.id == data.id)
+          ? (selectedKunjunganLama?.nextSf ?? 0)
+          : 0;
+      final sfCountBaru =
+          (kehamilan?.sfCount ?? 0) - oldNextSf + (data.nextSf ?? 0);
+
       final Map<String, dynamic> updatedKehamilan = {
-        'sf_count': (kehamilan?.sfCount ?? 0) + (data.nextSf ?? 0),
+        'sf_count': sfCountBaru,
         'kunjungan': true,
       };
       if (firstTime && resti.isNotEmpty) {
@@ -132,8 +147,7 @@ class SubmitKunjunganCubit extends Cubit<SubmitKunjunganState> {
         'latest_kunjungan_id': id,
         'latest_kunjungan': kunjungan,
         'latest_kehamilan.kunjungan': true,
-        'latest_kehamilan.sf_count':
-            (kehamilan?.sfCount ?? 0) + (data.nextSf ?? 0),
+        'latest_kehamilan.sf_count': sfCountBaru,
       };
       if (firstTime && resti.isNotEmpty) {
         // Sinkronisasi field resti di objek bumil jika ada perubahan
@@ -150,7 +164,7 @@ class SubmitKunjunganCubit extends Cubit<SubmitKunjunganState> {
       );
 
       if (kehamilan != null) {
-        kehamilan.sfCount = (kehamilan.sfCount ?? 0) + (data.nextSf ?? 0);
+        kehamilan.sfCount = sfCountBaru;
         kehamilan.kunjungan = true;
         if (firstTime && resti.isNotEmpty) {
           kehamilan.resti = resti;

@@ -24,19 +24,12 @@ class _RegisterState extends State<RegisterScreen> {
   final _formKey = GlobalKey<FormState>();
   final _namaController = TextEditingController();
   final _kodeController = TextEditingController();
-  final _nipController = TextEditingController();
-  final _noHpController = TextEditingController();
   final _emailController = TextEditingController();
-  final _desaController = TextEditingController();
-  final _namaPraktikController = TextEditingController();
-  final _alamatPraktikController = TextEditingController();
-  final _puskesmasTextController = TextEditingController();
 
   final _scrollController = ScrollController();
 
   String _role = 'Bidan';
   String _bidanKind = 'Bidan Desa';
-  Map<String, dynamic>? _selectedPuskesmas;
 
   User? user = FirebaseAuth.instance.currentUser;
 
@@ -45,7 +38,6 @@ class _RegisterState extends State<RegisterScreen> {
     super.initState();
     if (user != null) {
       _namaController.text = user!.displayName ?? '';
-      _noHpController.text = user!.phoneNumber ?? '';
       _emailController.text = user!.email ?? '';
     }
   }
@@ -53,15 +45,9 @@ class _RegisterState extends State<RegisterScreen> {
   @override
   void dispose() {
     _scrollController.dispose();
-    _puskesmasTextController.dispose();
-    _desaController.dispose();
     _emailController.dispose();
-    _noHpController.dispose();
-    _nipController.dispose();
     _namaController.dispose();
     _kodeController.dispose();
-    _namaPraktikController.dispose();
-    _alamatPraktikController.dispose();
     super.dispose();
   }
 
@@ -371,17 +357,13 @@ class _RegisterState extends State<RegisterScreen> {
   }
 
   void _submitRegistration() {
+    // Registrasi minimalis (fix #11): hanya field yang ada di form.
+    // NIP/no HP/desa/praktik/puskesmas diisi via Edit Profil.
     context.read<RegisterCubit>().submitForm(
       nama: _namaController.text,
-      nip: _nipController.text,
-      noHp: _noHpController.text,
       email: _emailController.text,
       role: _role,
-      desa: _desaController.text,
-      selectedPuskesmas: _selectedPuskesmas,
       bidanKind: _bidanKind,
-      namaPraktik: _namaPraktikController.text,
-      alamatPraktik: _alamatPraktikController.text,
     );
   }
 }

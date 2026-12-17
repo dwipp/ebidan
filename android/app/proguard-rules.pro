@@ -1,93 +1,42 @@
 ########################################
-# Flutter & Dart
+# Flutter — entry point JNI dari libapp.so
+# (flutter gradle plugin sudah menyuntikkan consumer rules untuk
+#  embedding; keep ini memastikan bridge plugin tidak di-rename)
 ########################################
 -keep class io.flutter.** { *; }
 -keep class io.flutter.plugins.** { *; }
--keep class io.flutter.embedding.** { *; }
 -dontwarn io.flutter.embedding.**
 
 ########################################
-# AndroidX
+# CATATAN RAMPING 17 Des 2026 (fix warning Play "DEX code
+# optimisation is below our threshold: Obfuscation 11%")
+#
+# Sebelumnya file ini memakai -keep class X.** { *; } blanket untuk
+# androidx, kotlin, firebase, gms, billing, mlkit, retrofit, gson —
+# padahal itulah mayoritas isi DEX, jadi R8 hanya boleh me-rename
+# ±11% kelas dan Play menandai app di bawah ambang 25%.
+#
+# Semua library di bawah ship consumer ProGuard/R8 rules sendiri di
+# AAR-nya (firebase, play-services, billingclient, mlkit, androidx,
+# kotlin) — cukup andalkan itu. Kalau release build gagal jalan atau
+# ada crash NoClassDefFound/ClassNotFoundException di device, tambahkan
+# keep SESEDAPI (narrow), bukan blanket lagi.
 ########################################
--dontwarn androidx.**
--keep class androidx.** { *; }
 
-########################################
-# Google Play Core (SplitInstall)
-########################################
--dontwarn com.google.android.play.core.splitcompat.SplitCompatApplication
--dontwarn com.google.android.play.core.splitinstall.SplitInstallException
--dontwarn com.google.android.play.core.splitinstall.SplitInstallManager
--dontwarn com.google.android.play.core.splitinstall.SplitInstallManagerFactory
--dontwarn com.google.android.play.core.splitinstall.SplitInstallRequest$Builder
--dontwarn com.google.android.play.core.splitinstall.SplitInstallRequest
--dontwarn com.google.android.play.core.splitinstall.SplitInstallSessionState
--dontwarn com.google.android.play.core.splitinstall.SplitInstallStateUpdatedListener
--dontwarn com.google.android.play.core.tasks.OnFailureListener
--dontwarn com.google.android.play.core.tasks.OnSuccessListener
--dontwarn com.google.android.play.core.tasks.Task
-
-########################################
-# Google Play Billing (In-App Purchase)
-########################################
--keep class com.android.billingclient.api.** { *; }
+-dontwarn com.google.android.play.core.**
 -dontwarn com.android.billingclient.**
-
-########################################
-# Firebase / Google Services (if used)
-########################################
--keep class com.google.firebase.** { *; }
--dontwarn com.google.firebase.**
--keep class com.google.android.gms.** { *; }
--dontwarn com.google.android.gms.**
-
-########################################
-# Retrofit / Gson (if using API calls)
-########################################
--keep class retrofit2.** { *; }
--dontwarn retrofit2.**
--keep class com.google.gson.** { *; }
--dontwarn com.google.gson.**
--keepattributes Signature
--keepattributes *Annotation*
-
-########################################
-# Kotlin (common for Flutter plugins)
-########################################
--keep class kotlin.** { *; }
--dontwarn kotlin.**
--dontnote kotlin.**
-
-########################################
-# General rules to keep models & prevent reflection issues
-########################################
--keepclassmembers class * {
-    @com.google.gson.annotations.SerializedName <fields>;
-}
-
--keepclassmembers class **.R$* {
-    public static <fields>;
-}
--keep class **.R {
-    <fields>;
-}
-
-########################################
-# Suppress unused warnings
-########################################
 -dontwarn java.lang.invoke.*
--dontwarn sun.misc.Unsafe
 -dontwarn org.codehaus.mojo.animal_sniffer.IgnoreJRERequirement
 
-########################################
-# Optimization
-########################################
--optimizations !code/simplification/arithmetic,!field/*,!class/merging/*
+# google_mlkit_text_recognition: plugin mereferensikan recognizer
+# bahasa lain (chinese/devanagari/japanese/korean) yang tidak dibawa
+# dependency latin-only ini — aman di-dontwarn, dipakai hanya bila
+# model bahasa itu ditambahkan.
+-dontwarn com.google.mlkit.vision.text.chinese.**
+-dontwarn com.google.mlkit.vision.text.devanagari.**
+-dontwarn com.google.mlkit.vision.text.japanese.**
+-dontwarn com.google.mlkit.vision.text.korean.**
+
+# Retensi debug info agar stacktrace di Play Console bisa
+# dideobfuskasi memakai mapping.txt (di-upload CI ke Play).
 -keepattributes SourceFile,LineNumberTable
-
-# Keep semua ML Kit Text Recognition classes
--keep class com.google.mlkit.vision.text.** { *; }
--keep class com.google.mlkit.** { *; }
-
-# Optional: jika ada dependencies internal yang di-strip, keep juga
--dontwarn com.google.mlkit.**

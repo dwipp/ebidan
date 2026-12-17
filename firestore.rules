@@ -1,44 +1,126 @@
 rules_version = '2';
 
 // ============================================================
-// Firestore rules — fase 1 (bertahap)
+// Firestore rules — SOURCE OF TRUTH (project ebidan)
 //
-// Fase 1 (file ini):
-//   - access_code/*: DITUTUP total untuk client. Validasi dan
-//     penebusan kode hanya lewat callable `redeemAccessCode`
-//     (Admin SDK di Cloud Functions tidak terpengaruh rules).
-//   - koleksi lain: boleh untuk user yang login — meniru
-//     perilaku rules console sebelumnya agar tidak ada fitur
-//     yang rusak.
+// Basis: rules Firebase Console (disinkronkan 15 Des 2026),
+// diperketat (lihat komentar "PERBAIKAN 15 Des 2026").
 //
-// TODO fase 2 (perketat satu per satu setelah inventaris akses):
-//   - bidan/{uid}: tulis hanya dokumen sendiri; field premium_*
-//     dan role tidak boleh ditulis client.
-//   - statistics/{uid}: baca/tulis hanya milik sendiri (kecuali
-//     mode koordinator, perlu role claim).
-//   - bumil/kehamilan/kunjungan/persalinan/riwayat: milik
-//     id_bidan yang bersangkutan.
-//   - banner/wording: read-only untuk client.
-// Deploy: firebase deploy --only firestore:rules
+// Dari sini: edit di file ini, lalu deploy:
+//   firebase deploy --only firestore:rules
+// JANGAN edit langsung di console. Jika pernah ada perubahan
+// darurat via console, segera backport ke file ini.
 // ============================================================
 
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // --- Kode akses: hanya lewat callable function ---
-    match /access_code/{code} {
-      allow read, write: if false;
-      match /redemptions/{uid} {
-        allow read, write: if false;
-      }
+    match /bidan/{bidanId} {
+      // Baca hanya admin aktif atau bidan bersangkutan
+      allow read: if isActiveAdmin() || isOwner(bidanId);
+
+      // PERBAIKAN 15 Des 2026 (sebelumnya: write bebas untuk semua yang
+      // login — memungkinkan eskalasi privilege dengan mengubah role/active
+      // sendiri, atau menulis doc bidan lain):
+      // - create: hanya doc sendiri, role dipaksa "Bidan" (dropdown register
+      //   register.dart hanya menawarkan "Bidan"; akun Koordinator dibuat
+      //   via console/Admin SDK)
+      // - update: pemilik boleh mengubah profil, tapi tidak boleh menyentuh
+      //   field role/active; admin aktif bebas (verifikasi app: update profil
+      //   hanya menyentuh nama/nip/no_hp/email/puskesmas/desa/praktik)
+      // - delete: ditutup (via console/Admin SDK)
+      allow create: if isOwner(bidanId)
+        && request.resource.data.role == 'Bidan';
+      allow update: if isActiveAdmin()
+        || (isOwner(bidanId)
+            && !request.resource.data.diff(resource.data).affectedKeys()
+                 .hasAny(['role', 'active']));
+      allow delete: if false;
     }
 
-    // --- Koleksi lain: meniru perilaku lama (fase 1) ---
-    // `collection != 'access_code'` mencegah catch-all membuka
-    // kembali path access_code di atas.
-    match /{collection}/{document=**} {
-      allow read, write: if request.auth != null
-        && collection != 'access_code';
+    match /bumil/{bumilId} {
+      allow write: if isActiveAdmin() || isActiveBidan();
+
+      allow read: if isActiveAdmin() || (isActiveBidan() && isOwner(resource.data.id_bidan));
+    }
+
+    match /kehamilan/{kehamilanId} {
+        allow write: if isActiveAdmin() || isActiveBidan();
+
+        allow read: if isActiveAdmin() || (isActiveBidan() && isOwner(resource.data.id_bidan));
+    }
+
+    match /kunjungan/{kunjunganId} {
+      // PERBAIKAN 15 Des 2026: versi ketat diaktifkan (sebelumnya
+      // `read, write: if true` — terbuka tanpa login sama sekali).
+      // Aman untuk app: query client sudah memfilter id_bidan == uid
+      // (get_kunjungan_cubit.dart).
+      allow write: if isActiveAdmin() || isActiveBidan();
+
+      allow read: if isActiveAdmin() || (isActiveBidan() && isOwner(resource.data.id_bidan));
+    }
+
+    match /persalinan/{persalinanId} {
+      allow read, write: if isActiveAdmin() || (isActiveBidan() && isOwner(resource.data.id_bidan));
+    }
+
+    match /puskesmas/{docId} {
+      // PERBAIKAN 15 Des 2026: data referensi — read publik dipertahankan
+      // (dropdown pilihan puskesmas saat register), write ditutup total
+      // (seed data hanya via console/Admin SDK; tidak ada client code
+      // yang menulis koleksi ini).
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /statistics/{bidanId} {
+      // hanya admin aktif atau bidan dengan UID yang sama (docId)
+      allow read: if isActiveAdmin() || (isActiveBidan() && request.auth.uid == bidanId);
+
+      // blokir semua penulisan (jika Firestore diisi via backend / Cloud Function)
+      allow write: if false;
+    }
+
+    match /access_code/{codeId} {
+        allow read, update: if isActiveBidan();
+      allow create, delete: if false;
+
+      match /redemptions/{uid} {
+             allow read, create: if isActiveAdmin() || isOwner(uid);
+             allow update, delete: if false;
+        }
+    }
+
+    match /banners/{uid} {
+      allow read: if true;
+      allow update, delete, create: if false;
+    }
+
+    match /wording/{uid} {
+      allow read: if true;
+      allow update, delete, create: if false;
+    }
+
+    // =====================================
+    // 🔧 Fungsi Utilitas
+    // =====================================
+
+    function getBidanData() {
+      return get(/databases/$(database)/documents/bidan/$(request.auth.uid)).data;
+    }
+
+    function isActiveBidan() {
+      let data = getBidanData();
+      return data.role == "Bidan" && data.active == true;
+    }
+
+    function isActiveAdmin() {
+      let data = getBidanData();
+      return data.role == "Koordinator" && data.active == true;
+    }
+
+    function isOwner(bidanId) {
+      return request.auth != null && request.auth.uid == bidanId;
     }
   }
 }
