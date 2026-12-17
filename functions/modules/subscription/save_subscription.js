@@ -4,7 +4,7 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 const REGION = "asia-southeast2";
 
 export const saveSubscription = onCall(
-  { region: REGION }, 
+  { region: REGION },
   async (request) => {
   const { data, auth } = request;
   const { productId, purchaseToken, orderId, platform } = data;
@@ -52,7 +52,12 @@ export const saveSubscription = onCall(
     });
 
     // 🧹 Hapus log lama jika lebih dari 50
-    const logsSnap = await logsRef.orderBy("timestamp", "desc").get();
+    // limit(51): batasi bacaan query — tanpa ini koleksi log yang tumbuh
+    // (mis. housekeeping sempat gagal) ikut terbaca penuh tiap panggilan.
+    const logsSnap = await logsRef
+      .orderBy("timestamp", "desc")
+      .limit(51)
+      .get();
     if (logsSnap.size > 50) {
       const oldLogs = logsSnap.docs.slice(50);
       const batch = db.batch();

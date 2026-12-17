@@ -1,6 +1,6 @@
 import { onDocumentUpdated } from "firebase-functions/v2/firestore";
 import { db } from "../firebase.js";
-import { getMonthString } from "../helpers.js";
+import { getMonthString, bumilUpdateNeedsStats, newlyCrossedSfThresholds, sfBaseline } from "../helpers.js";
 
 const REGION = "asia-southeast2";
 
@@ -18,6 +18,13 @@ export const updateKehamilanStats = onDocumentUpdated(
     const before = event.data?.before?.data();
     const after = event.data?.after?.data();
     if (!before || !after || !after.id_bidan) return;
+
+    // === EARLY EXIT (perbaikan biaya 15 Des 2026) ===
+    // Sebelumnya SETIAP update bumil (termasuk edit nama/alamat) memicu
+    // transaction read+write di dokumen statistics. Lewati update yang tidak
+    // menyentuh is_hamil maupun ambang SF — tanpa console.log agar tidak
+    // menambah biaya logging per update.
+    if (!bumilUpdateNeedsStats(before, after)) return;
 
     const statsRef = db.doc(`statistics/${after.id_bidan}`);
     const latestKehamilan = after.latest_kehamilan;
@@ -74,21 +81,36 @@ export const updateKehamilanStats = onDocumentUpdated(
         allBumilCount = Math.max(allBumilCount - 1, 0);
       }
 
-      // === SF Tracking ===
-      const thresholds = [30, 60, 90, 120, 150, 180, 210, 240, 270];
-      const sfCount = latestKehamilan?.sf_count || 0;
-
-      // pastikan semua field terinisialisasi
+      // === SF Tracking (perbaikan akurasi 15 Des 2026) ===
+      // Sebelumnya +1 untuk semua ambang yang <= sf_count pada SETIAP update —
+      // counter menggembung seiring frekuensi edit. Kini +1 hanya untuk ambang
+      // yang baru diseberangi (nilai sebelumnya < t <= nilai baru). Nilai lama
+      // yang sudah menggembung tidak dikoreksi otomatis — jalankan
+      // recalculate/manual reset bila perlu (recalculate sendiri tidak
+      // menghitung sf).
       const updatedSf = {};
-      for (const tVal of thresholds) {
-        const currentVal = sf[tVal] || 0;
-        updatedSf[tVal] = currentVal;
-        if (sfCount >= tVal) {
-          updatedSf[tVal] = currentVal + 1;
+      if (after.is_hamil) {
+        // Baseline dari sfBaseline() — definisi yang sama dipakai
+        // bumilUpdateNeedsStats (false→true = kehamilan baru, baseline 0).
+        const sfBase = sfBaseline(before, after);
+        const sfNow = Number(after.latest_kehamilan?.sf_count ?? 0);
+        const crossed = newlyCrossedSfThresholds(sfBase, sfNow);
+        for (const tVal of crossed) {
+          updatedSf[tVal] = (typeof sf[tVal] === "number" ? sf[tVal] : 0) + 1;
+          console.log(
+            `[updateKehamilanStats] ${after.id_bidan}: SF ambang ${tVal} hari terlampaui (sf_count ${sfBase} -> ${sfNow})`
+          );
         }
       }
 
       // === Commit Transaction ===
+      // updatedSf hanya berisi ambang yang berubah — merge menuliskan
+      // ke kunci tersebut saja, ambang lain tetap.
+      const sfPatch =
+        after.is_hamil && Object.keys(updatedSf).length > 0
+          ? { sf: updatedSf }
+          : {};
+
       t.set(
         statsRef,
         {
@@ -99,7 +121,7 @@ export const updateKehamilanStats = onDocumentUpdated(
                 jarak_hamil: jarakHamil,
                 bb_bayi_under_2500: bbBayiUnder2500,
               },
-              sf: updatedSf,
+              ...sfPatch,
             },
           },
         },
